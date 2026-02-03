@@ -24,3 +24,4 @@ dist-ssr
 *.sw?
 package-lock.json
 design-docs/draft*
+.cursor/plans/multiplayer_mode_reimplementation_944c0cd4.plan.md
