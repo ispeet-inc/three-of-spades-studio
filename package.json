@@ -15,7 +15,8 @@
     "format:check": "prettier --check .",
     "preview": "vite preview",
     "type-check": "npx tsc --project tsconfig.app.json --noEmit",
-    "server": "node server/local-server.js"
+    "server": "node server/local-server.js",
+    "test": "node --test server/tests/**/*.test.js"
   },
   "dependencies": {
     "@hookform/resolvers": "^3.9.0",
