@@ -1,4 +1,10 @@
 import { RoomStatus, WORDS } from './constants.js';
+import {
+  createPlayerObject,
+  findNextAvailablePosition,
+  getAllOccupantsSorted,
+  transferHostToLowestPosition
+} from './utils.js';
 
 /**
  * Generate a unique room ID in the format: word### (3 letters + 3 numbers)
@@ -63,15 +69,7 @@ class RoomManager {
     };
 
     // Add host as first player
-    const hostPlayer = {
-      id: hostProfile.id,
-      name: hostProfile.name,
-      socketId: hostSocketId,
-      isHost: true,
-      position: 0,
-      isReady: false,
-      isConnected: true,
-    };
+    const hostPlayer = createPlayerObject(hostProfile, hostSocketId, 0, true);
 
     room.players.set(hostSocketId, hostPlayer);
 
@@ -87,6 +85,95 @@ class RoomManager {
    */
   getRoom(roomId) {
     return this.rooms.get(roomId);
+  }
+
+  /**
+   * Join a player to an existing room
+   * @param {string} roomId - Room ID to join
+   * @param {string} socketId - Socket ID of the joining player
+   * @param {Object} playerProfile - Player profile { id, name }
+   * @returns {Object} Room object with updated player list
+   * @throws {Error} If room not found, room is full, or player already in room
+   */
+  joinRoom(roomId, socketId, playerProfile) {
+    const room = this.getRoom(roomId);
+    if (!room) {
+      throw new Error('Room not found');
+    }
+
+    // Check if room is full (players + bots)
+    const totalOccupants = room.players.size + room.bots.size;
+    if (totalOccupants >= room.config.maxPlayers) {
+      throw new Error('Room is full');
+    }
+
+    // Check if player is already in the room
+    if (room.players.has(socketId)) {
+      throw new Error('Player already in room');
+    }
+
+    // Find next available position
+    const position = findNextAvailablePosition(
+      room.players,
+      room.bots,
+      room.config.maxPlayers
+    );
+
+    // Add player to room
+    const player = createPlayerObject(playerProfile, socketId, position, false);
+
+    room.players.set(socketId, player);
+
+    return room;
+  }
+
+  /**
+   * Remove a player from a room
+   * @param {string} roomId - Room ID
+   * @param {string} socketId - Socket ID of the leaving player
+   * @returns {Object} Object with room, wasHost flag, and newHost socket ID if host transferred
+   * @throws {Error} If room not found or player not in room
+   */
+  leaveRoom(roomId, socketId) {
+    const room = this.getRoom(roomId);
+    if (!room) {
+      throw new Error('Room not found');
+    }
+
+    const player = room.players.get(socketId);
+    if (!player) {
+      throw new Error('Player not in room');
+    }
+
+    const wasHost = player.isHost;
+    room.players.delete(socketId);
+
+    let newHost = null;
+
+    // If host left, transfer host to player with lowest position
+    if (wasHost) {
+      newHost = transferHostToLowestPosition(room);
+    }
+
+    return {
+      room,
+      wasHost,
+      newHost,
+    };
+  }
+
+  /**
+   * Get all players in a room as an array (for sending to clients)
+   * @param {string} roomId - Room ID
+   * @returns {Array} Array of player objects
+   */
+  getPlayersArray(roomId) {
+    const room = this.getRoom(roomId);
+    if (!room) {
+      return [];
+    }
+
+    return getAllOccupantsSorted(room.players, room.bots);
   }
 }
 
