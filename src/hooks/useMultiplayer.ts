@@ -13,6 +13,7 @@ import {
   RoomStatus,
 } from '@/types/multiplayer';
 import { createMultiplayerClient } from '@/utils/multiplayer';
+import { DEFAULT_ROOM_CONFIG } from '@/utils/roomConfig';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { usePlayerProfile } from './usePlayerProfile';
 
@@ -33,13 +34,7 @@ export function useMultiplayer() {
     roomId: null,
     players: [],
     bots: [],
-    config: {
-      seriesLength: 4,
-      minStartingBid: 165,
-      timePerTurn: 90,
-      botCount: 0,
-      maxPlayers: 4,
-    },
+    config: DEFAULT_ROOM_CONFIG,
     host: null,
     status: RoomStatus.WAITING,
   });
@@ -234,13 +229,7 @@ export function useMultiplayer() {
         roomId: null,
         players: [],
         bots: [],
-        config: {
-          seriesLength: 4,
-          minStartingBid: 165,
-          timePerTurn: 90,
-          botCount: 0,
-          maxPlayers: 4,
-        },
+        config: DEFAULT_ROOM_CONFIG,
         host: null,
         status: RoomStatus.WAITING,
       });

@@ -105,3 +105,133 @@ export function transferHostToLowestPosition(room) {
 
   return null;
 }
+
+// ========== Input Validation Functions ==========
+
+/**
+ * Validate player ID
+ * @param {any} playerId - Player ID to validate
+ * @returns {{ valid: boolean, error?: string }} Validation result
+ */
+export function validatePlayerId(playerId) {
+  if (playerId === null || playerId === undefined) {
+    return { valid: false, error: 'Player ID is required' };
+  }
+
+  if (typeof playerId !== 'string') {
+    return { valid: false, error: 'Player ID must be a string' };
+  }
+
+  if (playerId.length === 0) {
+    return { valid: false, error: 'Player ID cannot be empty' };
+  }
+
+  if (playerId.length > 100) {
+    return { valid: false, error: 'Player ID must be 100 characters or less' };
+  }
+
+  return { valid: true };
+}
+
+/**
+ * Validate player name
+ * @param {any} playerName - Player name to validate
+ * @returns {{ valid: boolean, error?: string }} Validation result
+ */
+export function validatePlayerName(playerName) {
+  if (playerName === null || playerName === undefined) {
+    return { valid: false, error: 'Player name is required' };
+  }
+
+  if (typeof playerName !== 'string') {
+    return { valid: false, error: 'Player name must be a string' };
+  }
+
+  const trimmed = playerName.trim();
+  if (trimmed.length === 0) {
+    return { valid: false, error: 'Player name cannot be empty' };
+  }
+
+  if (trimmed.length > 50) {
+    return { valid: false, error: 'Player name must be 50 characters or less' };
+  }
+
+  return { valid: true };
+}
+
+/**
+ * Validate room ID format
+ * @param {any} roomId - Room ID to validate
+ * @returns {{ valid: boolean, error?: string }} Validation result
+ */
+export function validateRoomId(roomId) {
+  if (roomId === null || roomId === undefined) {
+    return { valid: false, error: 'Room ID is required' };
+  }
+
+  if (typeof roomId !== 'string') {
+    return { valid: false, error: 'Room ID must be a string' };
+  }
+
+  if (roomId.length !== 6) {
+    return { valid: false, error: 'Room ID must be 6 characters' };
+  }
+
+  // Format: word### (3 letters + 3 numbers)
+  if (!/^[a-z]{3}\d{3}$/.test(roomId)) {
+    return { valid: false, error: 'Room ID must match format: word### (e.g., ant123)' };
+  }
+
+  return { valid: true };
+}
+
+/**
+ * Validate room creation data
+ * @param {any} data - Data to validate
+ * @returns {{ valid: boolean, error?: string }} Validation result
+ */
+export function validateRoomCreateData(data) {
+  if (!data || typeof data !== 'object') {
+    return { valid: false, error: 'Invalid request data' };
+  }
+
+  const playerIdValidation = validatePlayerId(data.playerId);
+  if (!playerIdValidation.valid) {
+    return playerIdValidation;
+  }
+
+  const playerNameValidation = validatePlayerName(data.playerName);
+  if (!playerNameValidation.valid) {
+    return playerNameValidation;
+  }
+
+  return { valid: true };
+}
+
+/**
+ * Validate room join data
+ * @param {any} data - Data to validate
+ * @returns {{ valid: boolean, error?: string }} Validation result
+ */
+export function validateRoomJoinData(data) {
+  if (!data || typeof data !== 'object') {
+    return { valid: false, error: 'Invalid request data' };
+  }
+
+  const roomIdValidation = validateRoomId(data.roomId);
+  if (!roomIdValidation.valid) {
+    return roomIdValidation;
+  }
+
+  const playerIdValidation = validatePlayerId(data.playerId);
+  if (!playerIdValidation.valid) {
+    return playerIdValidation;
+  }
+
+  const playerNameValidation = validatePlayerName(data.playerName);
+  if (!playerNameValidation.valid) {
+    return playerNameValidation;
+  }
+
+  return { valid: true };
+}

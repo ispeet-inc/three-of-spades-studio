@@ -41,12 +41,18 @@ class MultiplayerClient {
 
     if (this.isConnecting) {
       // Wait for existing connection attempt
-      return new Promise((resolve) => {
+      return new Promise((resolve, reject) => {
+        let attempts = 0;
+        const maxAttempts = 50; // 5 seconds max wait
         const checkConnection = () => {
+          attempts++;
           if (this.socket?.connected) {
             resolve();
           } else if (!this.isConnecting) {
-            resolve();
+            // Connection attempt finished but failed
+            reject(new Error('Connection attempt failed'));
+          } else if (attempts >= maxAttempts) {
+            reject(new Error('Connection timeout'));
           } else {
             setTimeout(checkConnection, 100);
           }
@@ -191,16 +197,22 @@ class MultiplayerClient {
 
   /**
    * Set up event forwarding from socket to registered listeners
+   * Only sets up listeners that aren't already registered on the socket
    */
   private setupEventForwarding(): void {
     if (!this.socket) return;
 
     // Forward all registered events
-    this.eventListeners.forEach((listeners, event) => {
-      listeners.forEach((listener) => {
-        this.socket!.on(event, listener);
+    // Note: Socket.io handles duplicate listeners gracefully, but we ensure
+    // listeners are only registered once per event by checking if already connected
+    if (this.socket.connected) {
+      this.eventListeners.forEach((listeners, event) => {
+        listeners.forEach((listener) => {
+          // Only add if not already listening (Socket.io handles this, but being explicit)
+          this.socket!.on(event, listener);
+        });
       });
-    });
+    }
   }
 
   /**

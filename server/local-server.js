@@ -2,6 +2,10 @@ import express from 'express';
 import { createServer } from 'http';
 import { Server } from 'socket.io';
 import { roomManager } from './roomManager.js';
+import {
+  validateRoomCreateData,
+  validateRoomJoinData,
+} from './utils.js';
 
 const app = express();
 const httpServer = createServer(app);
@@ -29,18 +33,20 @@ io.on('connection', (socket) => {
   // Room creation handler
   socket.on('room:create', (data) => {
     try {
-      const { playerId, playerName } = data;
-
-      if (!playerId || !playerName) {
+      // Validate input
+      const validation = validateRoomCreateData(data);
+      if (!validation.valid) {
         socket.emit('error', {
-          message: 'Missing playerId or playerName',
+          message: validation.error || 'Invalid request data',
         });
         return;
       }
 
+      const { playerId, playerName } = data;
+
       const room = roomManager.createRoom(socket.id, {
         id: playerId,
-        name: playerName,
+        name: playerName.trim(),
       });
 
       // Join the socket.io room for broadcasting
@@ -74,18 +80,20 @@ io.on('connection', (socket) => {
   // Room join handler
   socket.on('room:join', (data) => {
     try {
-      const { roomId, playerId, playerName } = data;
-
-      if (!roomId || !playerId || !playerName) {
+      // Validate input
+      const validation = validateRoomJoinData(data);
+      if (!validation.valid) {
         socket.emit('error', {
-          message: 'Missing roomId, playerId, or playerName',
+          message: validation.error || 'Invalid request data',
         });
         return;
       }
 
+      const { roomId, playerId, playerName } = data;
+
       const room = roomManager.joinRoom(roomId, socket.id, {
         id: playerId,
-        name: playerName,
+        name: playerName.trim(),
       });
 
       // Join the socket.io room for broadcasting
