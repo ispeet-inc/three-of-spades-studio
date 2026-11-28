@@ -118,6 +118,12 @@ export interface GameError {
   fallbackAction?: string;
 }
 
+export interface GameSettings {
+  seriesLength: number; // number of games in the series
+  minStartingBid: number; // opening bid amount (replaces hardcoded 165)
+  turnTimer: number; // seconds per bidding turn (replaces BID_TIMER_DURATION)
+}
+
 export interface GameState {
   gameConfig: GameConfig | null;
   gameProgress: GameProgress;
@@ -128,6 +134,7 @@ export interface GameState {
   // NEW: Series management
   seriesProgress: SeriesProgress;
   gameMode: GameMode;
+  gameSettings: GameSettings;
   // NEW: UI state for animations
   uiState: {
     showWhitewashAnimation: boolean;

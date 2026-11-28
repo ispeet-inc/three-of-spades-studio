@@ -13,16 +13,18 @@ import { initialTableState } from "./tableUtils";
 export const initialBiddingState = (
   numPlayers: number,
   startingPlayer: number,
-  active: boolean
+  active: boolean,
+  minBid: number = 165,
+  timer: number = BID_TIMER_DURATION
 ): BiddingState => {
   return {
     biddingActive: active,
-    currentBid: 165,
+    currentBid: minBid,
     currentBidder: active ? (startingPlayer + 1) % numPlayers : startingPlayer,
     passedPlayers: [],
     bidWinner: null,
-    bidHistory: active ? { [startingPlayer]: 165 } : {},
-    bidTimer: BID_TIMER_DURATION,
+    bidHistory: active ? { [startingPlayer]: minBid } : {},
+    bidTimer: timer,
   };
 };
 

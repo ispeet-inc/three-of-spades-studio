@@ -1,5 +1,6 @@
-import { BarChart3 } from "lucide-react";
+import { BarChart3, Bot } from "lucide-react";
 import React, { useEffect, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { useStats } from "../hooks/useStats";
 import { GameMode } from "../types/game";
 import HowToPlayModal from "./HowToPlayModal";
@@ -200,6 +201,7 @@ const StartGameButton: React.FC<{ onClick: () => void }> = ({ onClick }) => (
 );
 
 const StartScreen: React.FC<StartScreenProps> = ({ onStartGame }) => {
+  const navigate = useNavigate();
   const [selectedMode, setSelectedMode] = useState<GameMode>(GameMode.Single);
   const [showHowToPlay, setShowHowToPlay] = useState(false);
   const [showStats, setShowStats] = useState(false);
@@ -293,6 +295,15 @@ const StartScreen: React.FC<StartScreenProps> = ({ onStartGame }) => {
           {/* Action Buttons */}
           <div className="space-y-4">
             <StartGameButton onClick={handleStartGame} />
+
+            <Button
+              onClick={() => navigate("/lobby")}
+              variant="outline"
+              className="w-full border-white/30 bg-white/5 text-white hover:bg-white/10 hover:border-white/50 font-semibold py-5 rounded-2xl transition-all duration-300 hover:scale-105 flex items-center justify-center gap-2"
+            >
+              <Bot className="w-5 h-5" />
+              Play with Bots
+            </Button>
           </div>
         </div>
       </div>

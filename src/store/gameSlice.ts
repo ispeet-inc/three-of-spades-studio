@@ -4,6 +4,7 @@ import {
   GameError,
   GameMode,
   GameResult,
+  GameSettings,
   GameState,
   Suite,
   TeamScores,
@@ -66,6 +67,11 @@ const initialState: GameState = {
   },
   seriesProgress: initSeriesProgress(NUM_PLAYERS, SERIES_TOTAL_GAMES),
   gameMode: GameMode.Single,
+  gameSettings: {
+    seriesLength: SERIES_TOTAL_GAMES,
+    minStartingBid: 165,
+    turnTimer: BID_TIMER_DURATION,
+  },
   error: null,
   uiState: {
     showWhitewashAnimation: false,
@@ -120,7 +126,7 @@ const gameSlice = createSlice({
       const resetState = resetGameStateForNewSeries(
         state,
         NUM_PLAYERS,
-        SERIES_TOTAL_GAMES
+        state.gameSettings.seriesLength
       );
       Object.assign(state, resetState);
     },
@@ -210,7 +216,9 @@ const gameSlice = createSlice({
       const newBiddingState = initialBiddingState(
         NUM_PLAYERS,
         state.tableState.turn,
-        true
+        true,
+        state.gameSettings.minStartingBid,
+        state.gameSettings.turnTimer
       );
       state.biddingState = newBiddingState;
     },
@@ -229,7 +237,7 @@ const gameSlice = createSlice({
         nextBidder = (nextBidder + 1) % NUM_PLAYERS;
       }
       state.biddingState.currentBidder = nextBidder;
-      state.biddingState.bidTimer = BID_TIMER_DURATION;
+      state.biddingState.bidTimer = state.gameSettings.turnTimer;
     },
 
     passBid: (state, action: PayloadAction<{ playerIndex: number }>) => {
@@ -250,7 +258,7 @@ const gameSlice = createSlice({
           nextBidder = (nextBidder + 1) % NUM_PLAYERS;
         }
         state.biddingState.currentBidder = nextBidder;
-        state.biddingState.bidTimer = BID_TIMER_DURATION;
+        state.biddingState.bidTimer = state.gameSettings.turnTimer;
       }
     },
 
@@ -308,11 +316,15 @@ const gameSlice = createSlice({
       state.error = null;
     },
 
+    setGameSettings: (state, action: PayloadAction<GameSettings>) => {
+      state.gameSettings = action.payload;
+    },
+
     // NEW: Series management actions
     setGameMode: (state, action: PayloadAction<GameMode>) => {
       state.gameMode = action.payload;
       if (action.payload === GameMode.Series) {
-        state.seriesProgress.totalGames = SERIES_TOTAL_GAMES; // Default for series
+        state.seriesProgress.totalGames = state.gameSettings.seriesLength;
       } else {
         state.seriesProgress.totalGames = 1; // Single game
       }
@@ -422,6 +434,7 @@ export const {
   gameStageTransition,
   setGameError,
   clearGameError,
+  setGameSettings,
   restoreGameState,
   resetStateForNewSeries,
   // NEW: Series management actions

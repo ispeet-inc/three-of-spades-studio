@@ -6,6 +6,7 @@ import { Provider } from "react-redux";
 import { BrowserRouter, Route, Routes, useParams } from "react-router-dom";
 import GameRedux from "./pages/GameRedux";
 import HandTesterPage from "./pages/HandTesterPage";
+import LobbyPage from "./pages/LobbyPage";
 import NotFound from "./pages/NotFound";
 import Palettes from "./pages/Palettes";
 import StatsDemo from "./pages/StatsDemo";
@@ -37,6 +38,7 @@ const App = () => (
             <Route path="/tester" element={<HandTesterPage />} />
             <Route path="/palettes" element={<Palettes />} />
             <Route path="/stats-demo" element={<StatsDemo />} />
+            <Route path="/lobby" element={<LobbyPage />} />
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
             <Route path="*" element={<NotFound />} />
           </Routes>
