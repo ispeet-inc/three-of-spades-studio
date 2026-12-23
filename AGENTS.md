@@ -57,7 +57,6 @@ The owner decides what to build and is the only one who merges.
 - Text says what is true now. No history in docs or code comments.
 - The third time you check the same thing by hand, make it an automatic check or
   stop checking it.
-- Codex also reviews PRs.
 
 Priorities, for issues and reviews:
 
