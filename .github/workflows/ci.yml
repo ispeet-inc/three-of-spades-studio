@@ -1,0 +1,32 @@
+name: CI
+
+# No branch filter on pull_request, so stacked PRs are checked too
+on:
+  pull_request:
+  push:
+    branches:
+      - stable
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+      - run: npm run type-check
+      # The limit is the current warning count: lower it as warnings are fixed
+      - run: npm run lint -- --max-warnings 73
+      - run: npm test
+      - run: npm run build
