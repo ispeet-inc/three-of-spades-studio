@@ -171,7 +171,7 @@ export const TrumpSelectionModal = ({
             )}
 
             {/* Stays in view while the dialog scrolls on short screens */}
-            <div className="sticky bottom-0 -mx-6 !-mb-6 bg-felt-green-dark px-6 pb-6 pt-3 !mt-3">
+            <div className="sticky bottom-0 z-20 -mx-6 !-mb-6 bg-felt-green-dark px-6 pb-6 pt-3 !mt-3">
               <button
                 type="submit"
                 disabled={trumpSuite === null || !teammateCard || !!error}
