@@ -42,62 +42,57 @@ const KEY_RULES = [
   {
     icon: "🔄",
     title: "Follow Suit",
-    desc: "Play the suit that was led if you have it",
+    desc: "Play cards of the led suit when possible",
   },
   {
     icon: "👑",
     title: "Trump Power",
-    desc: "Trump cards beat every other suit",
+    desc: "Trump cards beat any non-trump card",
   },
   {
     icon: "♠️",
     title: "3 of Spades",
-    desc: "Worth 30 points, so protect it!",
+    desc: "Worth 30 points - protect it!",
   },
   {
     icon: "🤝",
     title: "Team Play",
-    desc: "Your teammate stays secret until their card is played",
+    desc: "Coordinate with your hidden partner",
   },
 ];
 
 const GAME_PHASES = [
   {
-    phase: "1. Bidding",
+    phase: "1. Bidding Phase",
     icon: "💰",
     items: [
-      "A bid is how many of the 250 points you think your team can win.",
-      "One player has to open at 165. After that, everyone takes turns to raise or pass.",
-      "Once you pass, you're out of the bidding. The last player left wins the bid.",
+      "Starting bid is 165 points",
+      "Players take turns bidding higher or passing",
+      "Bidding continues until only one player remains",
+      "The winner becomes the 'bidder' and their team must score at least the bid amount",
     ],
   },
   {
-    phase: "2. Trump and Teammate",
+    phase: "2. Trump Selection",
     icon: "👑",
     items: [
-      "The bid winner chooses the trump suit, which beats every other suit.",
-      "They also name a card they don't have. Whoever holds it is their secret teammate.",
-      "Nobody else knows who the teammate is until that card is played.",
+      "The bidder chooses a Trump Suit (any suit that will be highest in the round)",
+      "The bidder selects a Teammate Card (a card they don't have in their hand)",
+      "Team Formation: The player who has the teammate card becomes the bidder's partner",
+      "Hidden Teams: Teams are not revealed until the teammate card is played",
     ],
   },
   {
-    phase: "3. Playing",
+    phase: "3. Playing Phase",
     icon: "🎮",
     items: [
-      "The player who opened the bidding leads the first trick.",
-      "Follow the suit that was led if you can. If you can't, play any card.",
-      "The highest trump wins the trick. If there are no trumps, the highest card of the suit that was led wins.",
-      "The winner takes the points and leads the next trick.",
+      "Starting: The player who opened the bidding leads the first trick",
+      "Following Suit: Players must follow the led suit if possible",
+      "Trump: If you can't follow suit, you may play any card (including trump)",
+      "Winning: Highest trump wins, or highest card of the led suit if no trump is played",
+      "Trick Collection: The winner collects the trick and leads the next one",
     ],
   },
-];
-
-const SCORING_COLUMNS = ["Result", "Bid winner", "Teammate", "Each defender"];
-
-const SCORING_ROWS = [
-  { result: "Bid made", scores: ["bid + 20", "bid", "0"] },
-  { result: "All 250 points", scores: ["bid + 70", "bid + 50", "0"] },
-  { result: "Bid missed", scores: ["0", "0", "bid"] },
 ];
 
 const STRATEGY_SECTIONS = [
@@ -105,37 +100,94 @@ const STRATEGY_SECTIONS = [
     title: "During Bidding",
     icon: "💰",
     tips: [
-      "It's fine to pass with a weak hand. A missed bid gives points to the defenders.",
+      "Consider your hand strength before bidding",
+      "High-value cards (Aces, 10s, 5s, 3♠️) increase your chances",
+      "Trump cards can be powerful for winning tricks",
     ],
   },
   {
     title: "During Trump Selection",
     icon: "👑",
     tips: [
-      "Choose the suit you hold the most of.",
-      "Name a strong card you're missing, such as the Ace of trumps.",
+      "Choose a trump suit you have many cards in",
+      "Select a teammate card that's likely in a strong player's hand",
+      "Consider the distribution of high-value cards",
     ],
   },
   {
     title: "During Play",
     icon: "🎮",
     tips: [
-      "Save your Aces for tricks with points in them.",
-      "If your teammate is winning the trick, add a card worth points.",
+      "Lead with Trump: Trump cards can win tricks even against higher cards of other suits",
+      "Save High Cards: Don't waste Aces and 10s early unless necessary",
+      "Watch for the Teammate Card: When it's played, teams are revealed",
+      "Count Cards: Track which cards have been played to make better decisions",
     ],
   },
 ];
 
-const CARD_POINTS = [
-  { name: "3 of Spades", value: "30 points", icon: "♠️", highlight: true },
-  { name: "A, K, Q, J, 10", value: "10 points each", icon: "👑" },
-  { name: "5", value: "5 points each", icon: "5️⃣" },
-  { name: "All other cards", value: "0 points", icon: "🃏" },
+const BEGINNER_TIPS = [
+  "Start by learning to follow suit correctly",
+  "Pay attention to which cards have been played",
+  "Don't be afraid to pass during bidding if your hand is weak",
+  "Remember that the 3 of Spades is extremely valuable",
+  "Watch for patterns in how your opponents play",
 ];
 
-const CARD_ORDER = [
-  "From high to low: A, K, Q, J, 10, 9, 8, 7, 5, 3",
-  "There are no 2s, 4s or 6s.",
+const CARD_CATEGORIES = [
+  {
+    category: "High Value Cards",
+    cards: [
+      {
+        name: "Aces (A)",
+        value: "Highest rank (14), worth 10 points",
+        icon: "🃏",
+      },
+      {
+        name: "Face Cards (J, Q, K)",
+        value: "Worth 10 points each",
+        icon: "👑",
+      },
+      { name: "10s", value: "Worth 10 points", icon: "🔟" },
+    ],
+  },
+  {
+    category: "Special Cards",
+    cards: [
+      { name: "5s", value: "Worth 5 points", icon: "5️⃣" },
+      {
+        name: "3 of Spades",
+        value: "Special card worth 30 points",
+        icon: "♠️",
+        highlight: true,
+      },
+      {
+        name: "Other cards",
+        value: "Worth 0 points",
+        icon: "🃏",
+      },
+    ],
+  },
+  {
+    category: "Game Mechanics",
+    cards: [
+      {
+        name: "Trump Suit",
+        value: "Chosen by bidder, highest in round",
+        icon: "⭐",
+      },
+      {
+        name: "Teammate Card",
+        value: "Determines hidden partner",
+        icon: "🤝",
+      },
+      {
+        name: "Trick Taking",
+        value: "Follow suit, or play any card if you can't",
+        icon: "🎯",
+      },
+    ],
+  },
 ];
 
 // Reusable components
@@ -179,50 +231,15 @@ const BulletList: React.FC<{ items: string[] }> = ({ items }) => (
 const PhaseCard: React.FC<{
   phase: string;
   icon: string;
-  children: React.ReactNode;
-}> = ({ phase, icon, children }) => (
+  items: string[];
+}> = ({ phase, icon, items }) => (
   <div className="p-6 bg-gray-50 rounded-xl border border-gray-200">
     <div className="flex items-center gap-3 mb-4">
       <div className="text-2xl">{icon}</div>
       <h4 className="font-bold text-lg text-casino-black">{phase}</h4>
     </div>
-    {children}
+    <BulletList items={items} />
   </div>
-);
-
-const ScoringTable: React.FC = () => (
-  <table className="w-full text-xs sm:text-sm text-gray-700">
-    <thead>
-      <tr className="border-b border-gray-300">
-        {SCORING_COLUMNS.map(column => (
-          <th
-            key={column}
-            scope="col"
-            className="py-2 px-1 sm:px-3 text-left font-semibold text-casino-black"
-          >
-            {column}
-          </th>
-        ))}
-      </tr>
-    </thead>
-    <tbody>
-      {SCORING_ROWS.map(({ result, scores }) => (
-        <tr key={result} className="border-b border-gray-200 last:border-0">
-          <th
-            scope="row"
-            className="py-2 px-1 sm:px-3 text-left font-semibold text-casino-black"
-          >
-            {result}
-          </th>
-          {scores.map((score, index) => (
-            <td key={index} className="py-2 px-1 sm:px-3">
-              {score}
-            </td>
-          ))}
-        </tr>
-      ))}
-    </tbody>
-  </table>
 );
 
 const StrategyCard: React.FC<{
@@ -236,6 +253,13 @@ const StrategyCard: React.FC<{
       <h4 className="font-bold text-casino-black text-lg mb-3">{title}</h4>
     </div>
     <BulletList items={tips} />
+  </div>
+);
+
+const TipCard: React.FC<{ tip: string }> = ({ tip }) => (
+  <div className="p-4 bg-gray-50 rounded-lg border border-gray-200 text-center">
+    <div className="text-xl mb-2">💡</div>
+    <p className="text-gray-700 text-sm">{tip}</p>
   </div>
 );
 
@@ -268,13 +292,22 @@ const CardValueCard: React.FC<{
 
 const CategoryCard: React.FC<{
   category: string;
-  children: React.ReactNode;
-}> = ({ category, children }) => (
+  cards: Array<{
+    name: string;
+    value: string;
+    icon: string;
+    highlight?: boolean;
+  }>;
+}> = ({ category, cards }) => (
   <div className="p-6 bg-gray-50 rounded-xl border border-gray-200">
     <h4 className="font-bold text-casino-black text-lg mb-4 text-center">
       {category}
     </h4>
-    <div className="space-y-3">{children}</div>
+    <div className="space-y-3">
+      {cards.map((card, index) => (
+        <CardValueCard key={index} {...card} />
+      ))}
+    </div>
   </div>
 );
 
@@ -346,8 +379,9 @@ const HowToPlayModal: React.FC<HowToPlayModalProps> = ({ isOpen, onClose }) => {
                 <div className="space-y-4">
                   <SectionHeading>Game Overview</SectionHeading>
                   <SectionDescription>
-                    Win the bid, pick a secret teammate, and take enough points
-                    together to keep your promise.
+                    Three of Spades is a strategic 4-player card game where
+                    players form teams and compete to win tricks while bidding
+                    for contracts.
                   </SectionDescription>
                 </div>
 
@@ -374,14 +408,9 @@ const HowToPlayModal: React.FC<HowToPlayModalProps> = ({ isOpen, onClose }) => {
               <div className="space-y-6">
                 <SectionHeading>Game Phases</SectionHeading>
                 <div className="space-y-4 max-w-3xl mx-auto">
-                  {GAME_PHASES.map(({ items, ...phase }) => (
-                    <PhaseCard key={phase.phase} {...phase}>
-                      <BulletList items={items} />
-                    </PhaseCard>
+                  {GAME_PHASES.map((phase, index) => (
+                    <PhaseCard key={index} {...phase} />
                   ))}
-                  <PhaseCard phase="4. Scoring" icon="🏆">
-                    <ScoringTable />
-                  </PhaseCard>
                 </div>
               </div>
             </TabsContent>
@@ -395,6 +424,17 @@ const HowToPlayModal: React.FC<HowToPlayModalProps> = ({ isOpen, onClose }) => {
                     <StrategyCard key={index} {...section} />
                   ))}
                 </div>
+
+                <div className="space-y-4">
+                  <h3 className="text-xl font-semibold text-casino-black text-center">
+                    Tips for Beginners
+                  </h3>
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 max-w-3xl mx-auto">
+                    {BEGINNER_TIPS.map((tip, index) => (
+                      <TipCard key={index} tip={tip} />
+                    ))}
+                  </div>
+                </div>
               </div>
             </TabsContent>
 
@@ -402,22 +442,10 @@ const HowToPlayModal: React.FC<HowToPlayModalProps> = ({ isOpen, onClose }) => {
               <div className="space-y-6">
                 <SectionHeading>Card Values & Ranking</SectionHeading>
 
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-3xl mx-auto">
-                  <CategoryCard category="Card Points">
-                    {CARD_POINTS.map(card => (
-                      <CardValueCard key={card.name} {...card} />
-                    ))}
-                  </CategoryCard>
-                  <CategoryCard category="Card Order">
-                    {CARD_ORDER.map(line => (
-                      <p
-                        key={line}
-                        className="text-sm text-gray-700 text-center"
-                      >
-                        {line}
-                      </p>
-                    ))}
-                  </CategoryCard>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-4xl mx-auto">
+                  {CARD_CATEGORIES.map((category, index) => (
+                    <CategoryCard key={index} {...category} />
+                  ))}
                 </div>
               </div>
             </TabsContent>
