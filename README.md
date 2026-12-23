@@ -5,6 +5,7 @@ winner picks the trump suit and a secret teammate, and the teams play 10 tricks.
 In this app you play against 3 bots, as a single game or a series of 4 games.
 
 - [Rules of the game](docs/rules.md)
+- [Design](docs/design.md): colours and where they are defined
 - [Future notes](docs/future-notes.md) (ideas, not decisions)
 
 Built with React, TypeScript, Redux Toolkit, redux-saga, Tailwind CSS,
