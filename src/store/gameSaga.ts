@@ -1,10 +1,13 @@
 import type { BiddingState } from "@/types/game";
+import type { Task } from "redux-saga";
 import { TIMINGS } from "@/utils/constants";
 import {
   all,
   call,
+  cancel,
   cancelled,
   delay,
+  fork,
   put,
   race,
   select,
@@ -14,7 +17,6 @@ import {
 import {
   gameStageTransition,
   passBid,
-  passBid as passBidAction,
   placeBid,
   playCard,
   setStage,
@@ -67,7 +69,12 @@ function* biddingTimerSaga(): Generator<any, void, any> {
       // Get current bidding state using selectors
       const biddingState: BiddingState = yield select(selectBiddingStateRaw);
       const stage: GameStage = yield select(selectStage);
-      if (stage !== GameStages.BIDDING || !biddingState.biddingActive) break;
+      if (
+        stage !== GameStages.BIDDING ||
+        !biddingState.biddingActive ||
+        biddingState.bidWinner !== null
+      )
+        break;
       if (biddingState.bidTimer > 0) {
         yield delay(TIMINGS.biddingTimerStepMs);
         yield put(updateBidTimer(biddingState.bidTimer - 1));
@@ -84,26 +91,43 @@ function* biddingTimerSaga(): Generator<any, void, any> {
   }
 }
 
+// Run one countdown, stopping it if the game leaves the bidding stage
+function* runBiddingTimer(): Generator<any, void, any> {
+  // todo - need to update dependency on setStage here.
+  yield race({
+    timer: call(biddingTimerSaga),
+    cancel: take(
+      (action: any) =>
+        action.type === setStage.type && action.payload !== GameStages.BIDDING
+    ),
+  });
+}
+
 // Watch for bidding round start or bidder change to restart timer
 function* watchBiddingTimerTriggers(): Generator<any, void, any> {
   console.log("Saga: watchBiddingTimerTriggers started");
+  let timer: Task | undefined;
+  let lastProgress: string | undefined;
   while (true) {
-    // Wait for any of these actions
-    yield take([startBiddingRound.type, placeBid.type, passBidAction.type]);
-    console.log("Saga: watchBiddingTimerTriggers received trigger action");
-    // Start the timer, cancel if stage changes or another trigger comes in
-    // todo - need to update dependency on setStage here.
-    yield race({
-      timer: call(biddingTimerSaga),
-      cancel: take(
-        (action: any) =>
-          (action.type === setStage.type &&
-            action.payload !== GameStages.BIDDING) ||
-          action.type === startBiddingRound.type ||
-          action.type === placeBid.type ||
-          action.type === passBidAction.type
-      ),
-    });
+    const action = yield take([
+      startBiddingRound.type,
+      placeBid.type,
+      passBid.type,
+    ]);
+    // An accepted bid raises the price and an accepted pass adds a passed
+    // player. If neither changed, the reducer ignored the action, so the
+    // running countdown must be left alone.
+    const { currentBid, passedPlayers }: BiddingState = yield select(
+      selectBiddingStateRaw
+    );
+    const progress = `${currentBid}:${passedPlayers.length}`;
+    if (action.type !== startBiddingRound.type && progress === lastProgress) {
+      continue;
+    }
+    lastProgress = progress;
+    // Also replaces the countdown that just dispatched its own auto-pass
+    if (timer) yield cancel(timer);
+    timer = yield fork(runBiddingTimer);
   }
 }
 

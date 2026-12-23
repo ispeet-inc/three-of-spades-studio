@@ -5,7 +5,7 @@ import {
   MIN_INCREMENT_ABOVE_200,
   MIN_INCREMENT_BELOW_200,
 } from "@/utils/constants";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 interface BiddingControlsProps {
   currentBid: number;
@@ -30,6 +30,14 @@ export const BiddingControls = ({
   const minIncrement =
     currentBid < 200 ? MIN_INCREMENT_BELOW_200 : MIN_INCREMENT_ABOVE_200;
   const maxBid = MAX_BID;
+
+  // Close the custom bid box once this player can no longer bid
+  useEffect(() => {
+    if (!canBid) {
+      setShowCustomBid(false);
+      setCustomBidAmount("");
+    }
+  }, [canBid]);
 
   if (isObserver) {
     return null;
