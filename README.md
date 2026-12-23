@@ -1,77 +1,49 @@
-# Welcome to your Lovable project
+# Three of Spades
 
-## Project info
+A trick-taking card game for 4 players in two teams of two. Players bid, the bid
+winner picks the trump suit and a secret teammate, and the teams play 10 tricks.
+In this app you play against 3 bots, as a single game or a series of 4 games.
 
-**URL**: https://lovable.dev/projects/aec01383-1f19-4780-b342-daf674c83305
+- [Rules of the game](docs/rules.md)
+- [Future notes](docs/future-notes.md) (ideas, not decisions)
 
-## How can I edit this code?
+Built with React, TypeScript, Redux Toolkit, redux-saga, Tailwind CSS,
+shadcn/ui and Vite.
 
-There are several ways of editing your application.
+## Run it locally
 
-**Use Lovable**
+You need Node.js and npm.
 
-Simply visit the [Lovable Project](https://lovable.dev/projects/aec01383-1f19-4780-b342-daf674c83305) and start prompting.
-
-Changes made via Lovable will be committed automatically to this repo.
-
-**Use your preferred IDE**
-
-If you want to work locally using your own IDE, you can clone this repo and push changes. Pushed changes will also be reflected in Lovable.
-
-The only requirement is having Node.js & npm installed - [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating)
-
-Follow these steps:
-
-```sh
-# Step 1: Clone the repository using the project's Git URL.
-git clone <YOUR_GIT_URL>
-
-# Step 2: Navigate to the project directory.
-cd <YOUR_PROJECT_NAME>
-
-# Step 3: Install the necessary dependencies.
-npm i
-
-# Step 4: Start the development server with auto-reloading and an instant preview.
+```bash
+npm install
 npm run dev
 ```
 
-**Edit a file directly in GitHub**
+Then open <http://localhost:8080>.
 
-- Navigate to the desired file(s).
-- Click the "Edit" button (pencil icon) at the top right of the file view.
-- Make your changes and commit the changes.
+## Commands
 
-**Use GitHub Codespaces**
+| Command                | What it does                      |
+| ---------------------- | --------------------------------- |
+| `npm run dev`          | Start the development server      |
+| `npm run type-check`   | Check TypeScript types            |
+| `npm run lint`         | Run ESLint                        |
+| `npm run lint:fix`     | Run ESLint and fix what it can    |
+| `npm run format`       | Format files with Prettier        |
+| `npm run format:check` | Check formatting without changes  |
+| `npm run build`        | Build for production into `dist/` |
+| `npm run preview`      | Serve the built app locally       |
 
-- Navigate to the main page of your repository.
-- Click on the "Code" button (green button) near the top right.
-- Select the "Codespaces" tab.
-- Click on "New codespace" to launch a new Codespace environment.
-- Edit files directly within the Codespace and commit and push your changes once you're done.
+## Routes
 
-## What technologies are used for this project?
+| Route         | Page                                    |
+| ------------- | --------------------------------------- |
+| `/`           | The game                                |
+| `/0` to `/2`  | Watch a game from that seat (see below) |
+| `/3`          | Your own seat, the same as `/`          |
+| `/tester`     | Hand tester, a developer page           |
+| `/palettes`   | Colour palette page                     |
+| `/stats-demo` | Statistics demo page                    |
 
-This project is built with:
-
-- Vite
-- TypeScript
-- React
-- shadcn-ui
-- Tailwind CSS
-
-## How can I deploy this project?
-
-Simply open [Lovable](https://lovable.dev/projects/aec01383-1f19-4780-b342-daf674c83305) and click on Share -> Publish.
-
-## Can I connect a custom domain to my Lovable project?
-
-Yes, you can!
-
-To connect a domain, navigate to Project > Settings > Domains and click Connect Domain.
-
-Read more here: [Setting up a custom domain](https://docs.lovable.dev/tips-tricks/custom-domain#step-by-step-guide)
-
-Running ESLint
-
-npx eslint src/ --max-warnings 0
+To watch a game, start it at `/`, then open `/0`, `/1` or `/2` in a second tab of
+the same browser.
