@@ -32,6 +32,7 @@ Then open <http://localhost:8080>.
 | `npm run lint:fix`     | Run ESLint and fix what it can    |
 | `npm run format`       | Format files with Prettier        |
 | `npm run format:check` | Check formatting without changes  |
+| `npm test`             | Run the tests                     |
 | `npm run build`        | Build for production into `dist/` |
 | `npm run preview`      | Serve the built app locally       |
 
