@@ -1,41 +1,49 @@
-# Three of Spades — Claude Context
+# Three of Spades
 
-## Project
-A 4-player trick-taking card game (2v2 teams with secret teammate reveal). Built with React + TypeScript, Redux Toolkit, redux-saga, Tailwind CSS, shadcn/ui, and Vite.
+A card game for 4 players in two teams of two: one person against 3 bots. Built with
+React, TypeScript, Redux Toolkit, redux-saga, Tailwind CSS, shadcn/ui and Vite.
 
-## Dev Commands
+- Game rules: [docs/rules.md](docs/rules.md)
+- Design: [docs/design.md](docs/design.md)
+
+## Commands
+
 ```bash
-npm run dev          # start dev server
-npm run type-check   # TypeScript check (no emit)
+npm run dev          # dev server on port 8080
+npm run type-check   # TypeScript check
 npm run lint         # ESLint
-npm run lint:fix     # ESLint with auto-fix
+npm test             # tests (vitest run)
 npm run build        # production build
 ```
 
-## Agents
-Three project agents live in `.claude/agents/`. Use them for any non-trivial work:
+## Code facts
 
-| Agent | Use when... |
-|-------|------------|
-| **tech-lead** | Designing a solution, breaking down an issue, or implementing changes that span multiple systems |
-| **bob** | Implementing game logic, Redux state changes, sagas, scoring rules, bot AI |
-| **ui-expert** | Implementing component changes, layout, styling, animations, modals |
+- All game state is in one Redux slice: `src/store/gameSlice.ts`.
+- `src/store/gameSaga.ts` holds the trick display and bidding timers.
+- `src/store/sagas/` holds the game flow, bot decisions and stats.
+- Bot turns are started by effects in `src/pages/GameRedux.tsx`.
+- Change the stage with `gameStageTransition`, which checks the move against
+  `src/store/gameStages.ts`. `setStage` does not check it.
+- The human is player index 3 (`FIRST_PLAYER_ID`), shown at the bottom.
+- Observer mode: open `/:viewerIndex` (0 to 2) in a second tab of the same browser.
+- localStorage keys:
+  - `threeOfSpadesGameState`: the game, written by the player tab for observers
+  - `three-of-spades-stats`: statistics
+  - `threeOfSpades_playerName`: the player's name
 
-Default flow: **tech-lead designs → bob + ui-expert implement**.
+## How we work
 
-## Key Architecture Facts
-- All game state lives in one Redux slice: `src/store/gameSlice.ts`
-- Side effects (bot turns, trick timing, bidding timer) are in sagas: `src/store/sagas/`
-- Stage transitions are validated by `isValidStageTransition()` in `src/store/gameStages.ts`
-- Human player is always index 3 (`FIRST_PLAYER_ID = 3`), positioned at bottom
-- Observer mode: open `/:viewerIndex` in a second tab; state syncs via localStorage
-- Stats persist to localStorage under key `"three-of-spades-stats"`
+The owner decides what to build and is the only one who merges.
 
-## Game Rules (quick reference)
-- 40-card deck (3–A per suit, no 2s). Total points = 250.
-- 3♠ = 30pts. Ace/10/J/Q/K = 10pts each. 5 = 5pts. Others = 0.
-- Bidding opens at 165 (forced minimum opener). Max bid = 250.
-- Bid winner picks trump suite + a secret teammate card (not in their hand).
-- Teammate revealed publicly when they play that card.
-- Whitewash = bidding team wins all 250 pts → +50 bonus.
-- Series = 4 games, cumulative scoring, starting player rotates each game.
+| Agent (`.claude/agents/`) | Job                                             |
+| ------------------------- | ----------------------------------------------- |
+| `tech-lead`               | Plans, writes issues, hands out work, reviews   |
+| `bob`                     | Builds game logic: rules, state, bots           |
+| `ui-expert`               | Builds screens: components, layout, animation   |
+| `tester`                  | Plays the app at phone size and reports problems |
+
+- One issue, one PR. The agent that builds it tests it, pushes its own branch and
+  opens the PR.
+- The PR base is `stable`. A stacked PR uses the branch below it as its base.
+- The PR title must follow Conventional Commits.
+- Codex also reviews PRs.
