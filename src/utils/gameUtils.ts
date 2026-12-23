@@ -84,21 +84,6 @@ export const getTeammateOptions = (hand: Card[], suite: number): Card[] => {
   );
 };
 
-export const getDisplayPlayerName = (
-  playerNames: Record<number, string>,
-  idx: number
-): string => {
-  return playerNames[idx] || `Player ${idx + 1}`;
-};
-
-export const getFormattedPlayerName = (
-  playerNames: Record<number, string>,
-  idx: number | string
-): string => {
-  const index = typeof idx === "string" ? parseInt(idx) : idx;
-  return getDisplayPlayerName(playerNames, index);
-};
-
 export const getRandomSuite = (): number => {
   return Math.floor(Math.random() * 4);
 };
