@@ -1,0 +1,53 @@
+import { RANKS, SEATS, SUITS } from "./cards";
+import type { Card, Move, Rank, Seat, Suit } from "./types";
+
+// Checks for values that come from a caller, who may send anything
+
+export const isObject = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null;
+
+export const isSeat = (value: unknown): value is Seat =>
+  SEATS.includes(value as Seat);
+
+const isSuit = (value: unknown): value is Suit => SUITS.includes(value as Suit);
+
+export const isCard = (value: unknown): value is Card =>
+  isObject(value) && isSuit(value.suit) && RANKS.includes(value.rank as Rank);
+
+export const isSeed = (value: unknown): value is number =>
+  Number.isInteger(value) &&
+  (value as number) >= 0 &&
+  (value as number) <= 0xffffffff;
+
+export const isDeck = (value: unknown): value is Card[] => {
+  if (!Array.isArray(value) || value.length !== 40) return false;
+  // Array.from turns holes into undefined, which every() would skip
+  const cards: unknown[] = Array.from(value);
+  return (
+    cards.every(isCard) &&
+    new Set(cards.map(card => `${card.suit} ${card.rank}`)).size === 40
+  );
+};
+
+// Keeps only the two card fields, so nothing else gets into the game
+export const copyCard = ({ suit, rank }: Card): Card => ({ suit, rank });
+
+export const isMove = (value: unknown): value is Move => {
+  if (!isObject(value)) return false;
+  switch (value.type) {
+    case "bid":
+      return isSeat(value.seat) && Number.isInteger(value.amount);
+    case "pass":
+      return isSeat(value.seat);
+    case "chooseTrump":
+      return (
+        isSeat(value.seat) && isSuit(value.trump) && isCard(value.teammateCard)
+      );
+    case "playCard":
+      return isSeat(value.seat) && isCard(value.card);
+    case "nextTrick":
+      return true;
+    default:
+      return false;
+  }
+};

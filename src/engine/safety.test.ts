@@ -1,0 +1,239 @@
+import { describe, expect, it } from "vitest";
+import { createDeck, SEATS } from "./cards";
+import { applyMove, createGame, legalMoves } from "./engine";
+import {
+  allPass,
+  card,
+  move,
+  newGame,
+  oneSuitEach,
+  playRandomGame,
+  randomMove,
+  reason,
+  unwrap,
+} from "./testHelpers";
+import type { Game, Move, NewGameOptions, Seat } from "./types";
+
+const deepFreeze = <T>(value: T): T => {
+  if (value && typeof value === "object") {
+    Object.values(value).forEach(deepFreeze);
+    Object.freeze(value);
+  }
+  return value;
+};
+
+// applyMove takes a Move, but a server cannot trust what arrives
+const send = (game: Game, anything: unknown) =>
+  reason(applyMove(game, anything as Move));
+
+const playing = () =>
+  move(allPass(oneSuitEach()), {
+    type: "chooseTrump",
+    seat: 0,
+    trump: "spades",
+    teammateCard: card(14, "hearts"),
+  });
+
+describe("createGame", () => {
+  const create = (options: unknown) =>
+    reason(createGame(options as NewGameOptions));
+
+  it("rejects a bad seed", () => {
+    for (const seed of [NaN, -1, 1.5, 2 ** 32, Infinity, "1", undefined]) {
+      expect(create({ seed, opener: 0 })).toBe("badSeed");
+    }
+    expect(create(undefined)).toBe("badSeed");
+    expect(create(null)).toBe("badSeed");
+  });
+
+  it("rejects a bad opener", () => {
+    for (const opener of [4, -1, 0.5, NaN, "0", undefined]) {
+      expect(create({ seed: 1, opener })).toBe("badOpener");
+    }
+  });
+
+  it("rejects a bad deck", () => {
+    const deck = createDeck();
+    const decks: unknown[] = [
+      null,
+      "deck",
+      deck.slice(1),
+      [...deck, deck[0]],
+      [deck[1], ...deck.slice(1)],
+      [null, ...deck.slice(1)],
+      [{ suit: "spades", rank: 2 }, ...deck.slice(1)],
+      new Array(40),
+    ];
+    for (const each of decks) {
+      expect(create({ seed: 1, opener: 0, deck: each })).toBe("badDeck");
+    }
+  });
+
+  it("keeps nothing but the suit and rank of a deck card", () => {
+    const deck = createDeck().map(c => ({ ...c, extra: true }));
+    const game = unwrap(createGame({ seed: 1, opener: 0, deck }));
+    expect(Object.keys(game.hands[0][0]).sort()).toEqual(["rank", "suit"]);
+  });
+});
+
+describe("applyMove rejects", () => {
+  it("a move that is not well formed", () => {
+    const bidding = newGame();
+    const bad: unknown[] = [
+      undefined,
+      null,
+      7,
+      "pass",
+      {},
+      { type: "fold", seat: 1 },
+      { type: "constructor", seat: 1 },
+      { type: "pass" },
+      { type: "pass", seat: 4 },
+      { type: "pass", seat: -1 },
+      { type: "pass", seat: "1" },
+      { type: "bid", seat: 1 },
+      { type: "bid", seat: 1, amount: NaN },
+      { type: "bid", seat: 1, amount: Infinity },
+      { type: "bid", seat: 1, amount: 170.5 },
+      { type: "bid", seat: 1, amount: "170" },
+      { type: "playCard", seat: 1 },
+      { type: "playCard", seat: 1, card: { suit: "stars", rank: 3 } },
+      { type: "playCard", seat: 1, card: { suit: "spades", rank: 4 } },
+      {
+        type: "chooseTrump",
+        seat: 1,
+        trump: 0,
+        teammateCard: card(3, "clubs"),
+      },
+      { type: "chooseTrump", seat: 1, trump: "clubs", teammateCard: null },
+    ];
+    for (const each of bad) expect(send(bidding, each)).toBe("badMove");
+  });
+
+  it("huge and negative bids", () => {
+    const game = newGame();
+    expect(send(game, { type: "bid", seat: 1, amount: 1e300 })).toBe(
+      "bidTooHigh"
+    );
+    expect(send(game, { type: "bid", seat: 1, amount: -170 })).toBe(
+      "bidTooLow"
+    );
+  });
+
+  it("a move in the wrong phase", () => {
+    const bidding = newGame();
+    const over = playRandomGame(newGame(2), 2).game;
+    const teammateCard = card(3, "clubs");
+    const moves: Move[] = [
+      { type: "bid", seat: 1, amount: 170 },
+      { type: "pass", seat: 1 },
+      { type: "chooseTrump", seat: 0, trump: "clubs", teammateCard },
+      { type: "playCard", seat: 0, card: teammateCard },
+      { type: "nextTrick" },
+    ];
+    for (const each of moves) expect(send(over, each)).toBe("wrongPhase");
+    for (const each of moves.slice(2)) {
+      expect(send(bidding, each)).toBe("wrongPhase");
+    }
+    expect(send(playing(), moves[0])).toBe("wrongPhase");
+    expect(send(playing(), { type: "nextTrick" })).toBe("wrongPhase");
+  });
+
+  it("a second pass", () => {
+    const game = move(newGame(), { type: "pass", seat: 1 });
+    expect(send(game, { type: "pass", seat: 1 })).toBe("alreadyPassed");
+  });
+
+  it("a card played out of turn or not held", () => {
+    const game = playing();
+    expect(
+      send(game, { type: "playCard", seat: 1, card: card(3, "hearts") })
+    ).toBe("notYourTurn");
+    expect(
+      send(game, { type: "playCard", seat: 0, card: card(3, "hearts") })
+    ).toBe("cardNotInHand");
+    const after = move(game, {
+      type: "playCard",
+      seat: 0,
+      card: card(14, "spades"),
+    });
+    expect(
+      send(after, { type: "playCard", seat: 0, card: card(13, "spades") })
+    ).toBe("notYourTurn");
+  });
+});
+
+describe("the game", () => {
+  it("is never changed by applyMove or legalMoves", () => {
+    let game = deepFreeze(newGame(11));
+    let rng = 11;
+    for (let i = 0; i < 80 && legalMovesLeft(game); i++) {
+      const before = JSON.stringify(game);
+      let next: Move;
+      [next, rng] = randomMove(game, rng);
+      const after = move(game, deepFreeze(next));
+      SEATS.forEach(seat => legalMoves(game, seat));
+      send(game, { type: "pass", seat: 0 });
+      expect(JSON.stringify(game)).toBe(before);
+      game = deepFreeze(after);
+    }
+    expect(game.tricks).toHaveLength(10);
+  });
+
+  it("survives a round trip through JSON at every step", () => {
+    const { moves } = playRandomGame(newGame(12), 12);
+    let game = newGame(12);
+    for (const each of moves) {
+      const copy = JSON.parse(JSON.stringify(game)) as Game;
+      expect(copy).toEqual(game);
+      game = move(copy, JSON.parse(JSON.stringify(each)) as Move);
+    }
+    expect(game).toEqual(playRandomGame(newGame(12), 12).game);
+  });
+
+  it("is the same for the same seed and moves", () => {
+    const first = playRandomGame(newGame(13, 2), 13);
+    expect(move(newGame(13, 2), ...first.moves)).toEqual(first.game);
+    expect(newGame(14, 2)).not.toEqual(newGame(13, 2));
+  });
+
+  it("deals the same hands for a seed as it always has", () => {
+    const [first] = newGame(1).hands;
+    expect(first.map(c => `${c.rank} ${c.suit}`)).toMatchInlineSnapshot(`
+      [
+        "10 spades",
+        "12 spades",
+        "7 hearts",
+        "12 hearts",
+        "5 clubs",
+        "8 clubs",
+        "9 clubs",
+        "11 clubs",
+        "12 diamonds",
+        "13 diamonds",
+      ]
+    `);
+  });
+});
+
+const legalMovesLeft = (game: Game) =>
+  SEATS.some(seat => legalMoves(game, seat).length > 0);
+
+describe("legalMoves", () => {
+  it("is empty for a seat that may not act, or that does not exist", () => {
+    const game = newGame();
+    expect(legalMoves(game, 0)).toEqual([]);
+    expect(legalMoves(game, 4 as Seat)).toEqual([]);
+    expect(legalMoves(playing(), 1)).toEqual([]);
+  });
+
+  it("offers the next trick to every seat", () => {
+    let game = playing();
+    for (const seat of [0, 1, 2, 3] as const) {
+      game = move(game, legalMoves(game, seat)[0]);
+    }
+    for (const seat of SEATS) {
+      expect(legalMoves(game, seat)).toEqual([{ type: "nextTrick" }]);
+    }
+  });
+});

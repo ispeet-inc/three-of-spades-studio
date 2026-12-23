@@ -1,0 +1,28 @@
+import type { Card, Rank, Seat, Suit } from "./types";
+
+export const SEATS: readonly Seat[] = [0, 1, 2, 3];
+export const SUITS: readonly Suit[] = ["spades", "hearts", "clubs", "diamonds"];
+export const RANKS: readonly Rank[] = [3, 5, 7, 8, 9, 10, 11, 12, 13, 14];
+
+export const TRICKS_PER_GAME = 10;
+
+export const nextSeat = (seat: Seat): Seat => ((seat + 1) % 4) as Seat;
+
+export const createDeck = (): Card[] =>
+  SUITS.flatMap(suit => RANKS.map(rank => ({ suit, rank })));
+
+export const cardPoints = ({ suit, rank }: Card): number => {
+  if (rank >= 10) return 10;
+  if (rank === 5) return 5;
+  if (rank === 3 && suit === "spades") return 30;
+  return 0;
+};
+
+export const sameCard = (a: Card, b: Card): boolean =>
+  a.suit === b.suit && a.rank === b.rank;
+
+// By suit, then from low to high
+export const sortCards = (cards: Card[]): Card[] =>
+  [...cards].sort(
+    (a, b) => SUITS.indexOf(a.suit) - SUITS.indexOf(b.suit) || a.rank - b.rank
+  );
