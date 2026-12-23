@@ -35,11 +35,11 @@ npm run build        # production build
 
 The owner decides what to build and is the only one who merges.
 
-| Agent (`.claude/agents/`) | Job                                             |
-| ------------------------- | ----------------------------------------------- |
-| `tech-lead`               | Plans, writes issues, hands out work, reviews   |
-| `bob`                     | Builds game logic: rules, state, bots           |
-| `ui-expert`               | Builds screens: components, layout, animation   |
+| Agent (`.claude/agents/`) | Job                                              |
+| ------------------------- | ------------------------------------------------ |
+| `tech-lead`               | Plans, writes issues, hands out work, reviews    |
+| `bob`                     | Builds game logic: rules, state, bots            |
+| `ui-expert`               | Builds screens: components, layout, animation    |
 | `tester`                  | Plays the app at phone size and reports problems |
 
 - One issue, one PR. The agent that builds it tests it, pushes its own branch and
@@ -47,3 +47,12 @@ The owner decides what to build and is the only one who merges.
 - The PR base is `stable`. A stacked PR uses the branch below it as its base.
 - The PR title must follow Conventional Commits.
 - Codex also reviews PRs.
+
+Priorities, for issues and reviews:
+
+- **P0:** breaks the game or loses data. Blocks the merge.
+- **P1:** a real bug. Fix it in this PR or file an issue.
+- **P2:** small, or can wait. Never blocks.
+
+Every worker ends with the same report: files changed, checks run with their results,
+what was not done or checked, and anything in the issue or brief that was wrong.

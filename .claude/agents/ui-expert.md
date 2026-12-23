@@ -33,5 +33,5 @@ what the screens must show.
 
 ## Handover
 
-In the PR, say what changed, what you checked and at which screen sizes. Ask for a
+Put the report from `CLAUDE.md` in the PR, with the screen sizes you checked. Ask for a
 `tester` run.

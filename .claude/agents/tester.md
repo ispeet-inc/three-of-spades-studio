@@ -118,7 +118,7 @@ Keep the report short:
 - What you played and how far you got
 - **This ran in Chromium at 844x390, not iPhone Safari.** The owner should still check
   key changes on a real iPhone.
-- For each problem: steps, expected, actual, screenshot path and console errors
+- For each problem: P0, P1 or P2 (see `CLAUDE.md`), steps, expected, actual, screenshot path and console errors
 - What you did not check
 
 Do not report a problem you only guessed from the code. Say when something is already

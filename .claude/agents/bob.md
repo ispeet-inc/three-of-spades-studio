@@ -30,5 +30,5 @@ silently.
 
 ## Handover
 
-In the PR, say what changed, what you tested and what you did not. When the screens
+Put the report from `CLAUDE.md` in the PR. When the screens
 need an update, name the new actions, selectors or state for `ui-expert`.
