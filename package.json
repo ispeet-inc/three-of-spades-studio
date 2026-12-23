@@ -14,7 +14,8 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "preview": "vite preview",
-    "test": "vitest run",
+    "test": "vitest run --exclude '**/.claude/**'",
+    "check": "npm run type-check && npm run lint -- --max-warnings 74 && npm test && npm run build",
     "type-check": "npx tsc --project tsconfig.app.json --noEmit"
   },
   "dependencies": {

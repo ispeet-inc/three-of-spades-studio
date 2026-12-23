@@ -1,0 +1,31 @@
+name: PR Issue Link
+
+# pull_request, not pull_request_target: the PR text comes from anyone
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+
+permissions: {}
+
+jobs:
+  issue-link:
+    # Bots write their own PR text
+    if: github.event.pull_request.user.type != 'Bot'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check that the PR links an issue
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: |
+          # Text in HTML comments, such as the template's hints, does not count
+          text=$(printf '%s\n%s\n' "$PR_TITLE" "$PR_BODY" | tr -d '\r' | perl -0pe 's/<!--.*?-->//gs')
+          link='\b(close[sd]?|fix(es|ed)?|resolve[sd]?|refs):?[ \t]+([\w.-]+/[\w.-]+)?#[1-9][0-9]*\b'
+          skip='^[ \t]*no issue:[ \t]*[^ \t]'
+          if grep -qiP "$link" <<<"$text" || grep -qiP "$skip" <<<"$text"; then
+            echo "OK"
+          else
+            echo "::error::Link an issue in the PR text (Closes #N, Fixes #N or Refs #N). For a tiny fix, write a line 'No issue: <why>'."
+            exit 1
+          fi

@@ -7,6 +7,8 @@ In this app you play against 3 bots, as a single game or a series of 4 games.
 - [Rules of the game](docs/rules.md)
 - [Design](docs/design.md): colours and where they are defined
 - [Future notes](docs/future-notes.md) (ideas, not decisions)
+- [Decisions](docs/decisions/README.md)
+- [Guide for contributors and agents](AGENTS.md)
 
 Built with React, TypeScript, Redux Toolkit, redux-saga, Tailwind CSS,
 shadcn/ui and Vite.
@@ -35,6 +37,7 @@ Then open <http://localhost:8080>.
 | `npm test`             | Run the tests                     |
 | `npm run build`        | Build for production into `dist/` |
 | `npm run preview`      | Serve the built app locally       |
+| `npm run check`        | Run every check that CI runs      |
 
 ## Routes
 
