@@ -42,22 +42,22 @@ const KEY_RULES = [
   {
     icon: "🔄",
     title: "Follow Suit",
-    desc: "Play cards of the led suit when possible",
+    desc: "Play the led suit if you can",
   },
   {
     icon: "👑",
     title: "Trump Power",
-    desc: "Trump cards beat any non-trump card",
+    desc: "Trump beats every other suit",
   },
   {
     icon: "♠️",
     title: "3 of Spades",
-    desc: "Worth 30 points - protect it!",
+    desc: "Worth 30 points",
   },
   {
     icon: "🤝",
     title: "Team Play",
-    desc: "Coordinate with your hidden partner",
+    desc: "Your partner is secret at first",
   },
 ];
 
@@ -66,31 +66,44 @@ const GAME_PHASES = [
     phase: "1. Bidding Phase",
     icon: "💰",
     items: [
-      "Starting bid is 165 points",
-      "Players take turns bidding higher or passing",
-      "Bidding continues until only one player remains",
-      "The winner becomes the 'bidder' and must score at least their bid amount",
+      "One player, the opener, must start at 165",
+      "Take turns to raise or pass",
+      "Raise in steps of 5, or 10 from 200. Max 250",
+      "Once you pass, you are out. After 30 seconds you auto-pass",
+      "The last player left is the bid winner",
     ],
   },
   {
     phase: "2. Trump Selection",
     icon: "👑",
     items: [
-      "The bidder chooses a Trump Suit (any suit that will be highest in the round)",
-      "The bidder selects a Teammate Card (a card they don't have in their hand)",
-      "Team Formation: The player who has the teammate card becomes the bidder's partner",
-      "Hidden Teams: Teams are not revealed until the teammate card is played",
+      "The bid winner picks the trump suit for the whole game",
+      "They also name a teammate card they don't hold",
+      "Its holder is their secret partner. The other two are defenders",
+      "Teams are public once that card is played",
     ],
   },
   {
     phase: "3. Playing Phase",
     icon: "🎮",
     items: [
-      "Starting: The bidder leads the first trick",
-      "Following Suit: Players must follow the led suit if possible",
-      "Trump: If you can't follow suit, you may play any card (including trump)",
-      "Winning: Highest trump wins, or highest card of the led suit if no trump is played",
-      "Trick Collection: The winner collects the trick and leads the next one",
+      "There are 10 tricks. Each player plays one card per trick",
+      "The opener leads first, even if someone else won the bid",
+      "Follow the led suit if you can. If not, play any card",
+      "Highest trump wins. No trump? Highest card of the led suit wins",
+      "The trick winner takes its points and leads next",
+    ],
+  },
+  {
+    phase: "4. Scoring",
+    icon: "🏆",
+    items: [
+      "Made: the bid winner's team takes at least the bid",
+      "Bid winner scores bid + 20, teammate scores bid",
+      "All 250 points (whitewash): 50 extra for both",
+      "Failed: each defender scores the bid",
+      "Everyone else scores 0",
+      "A series is 4 games. Highest total wins; ties share the win",
     ],
   },
 ];
@@ -99,39 +112,31 @@ const STRATEGY_SECTIONS = [
   {
     title: "During Bidding",
     icon: "💰",
-    tips: [
-      "Consider your hand strength before bidding",
-      "High-value cards (Aces, 10s, 5s, 3♠️) increase your chances",
-      "Trump cards can be powerful for winning tricks",
-    ],
+    tips: ["Count your points and trumps first", "Weak hand? Pass"],
   },
   {
     title: "During Trump Selection",
     icon: "👑",
     tips: [
-      "Choose a trump suit you have many cards in",
-      "Select a teammate card that's likely in a strong player's hand",
-      "Consider the distribution of high-value cards",
+      "Pick a suit you hold many of",
+      "Name a high card you lack, like the trump Ace",
     ],
   },
   {
     title: "During Play",
     icon: "🎮",
     tips: [
-      "Lead with Trump: Trump cards can win tricks even against higher cards of other suits",
-      "Save High Cards: Don't waste Aces and 10s early unless necessary",
-      "Watch for the Teammate Card: When it's played, teams are revealed",
-      "Count Cards: Track which cards have been played to make better decisions",
+      "Lead trumps to draw out other trumps",
+      "Save Aces for tricks worth winning",
+      "Remember which cards are gone",
     ],
   },
 ];
 
 const BEGINNER_TIPS = [
-  "Start by learning to follow suit correctly",
-  "Pay attention to which cards have been played",
-  "Don't be afraid to pass during bidding if your hand is weak",
-  "Remember that the 3 of Spades is extremely valuable",
-  "Watch for patterns in how your opponents play",
+  "Guard the 3 of Spades: it is the lowest Spade",
+  "Add points to tricks your partner is winning",
+  "Watch who plays the teammate card",
 ];
 
 const CARD_CATEGORIES = [
@@ -140,30 +145,30 @@ const CARD_CATEGORIES = [
     cards: [
       {
         name: "Aces (A)",
-        value: "Highest rank (14), worth 10 points",
+        value: "10 points. Top of its suit",
         icon: "🃏",
       },
       {
         name: "Face Cards (J, Q, K)",
-        value: "Worth 10 points each",
+        value: "10 points each",
         icon: "👑",
       },
-      { name: "10s", value: "Worth 10 points", icon: "🔟" },
+      { name: "10s", value: "10 points", icon: "🔟" },
     ],
   },
   {
     category: "Special Cards",
     cards: [
-      { name: "5s", value: "Worth 5 points", icon: "5️⃣" },
+      { name: "5s", value: "5 points", icon: "5️⃣" },
       {
         name: "3 of Spades",
-        value: "Special card worth 30 points",
+        value: "30 points",
         icon: "♠️",
         highlight: true,
       },
       {
         name: "Other cards",
-        value: "Worth 0 points",
+        value: "9, 8, 7 and other 3s: 0 points",
         icon: "🃏",
       },
     ],
@@ -173,17 +178,17 @@ const CARD_CATEGORIES = [
     cards: [
       {
         name: "Trump Suit",
-        value: "Chosen by bidder, highest in round",
+        value: "Picked by the bid winner",
         icon: "⭐",
       },
       {
         name: "Teammate Card",
-        value: "Determines hidden partner",
+        value: "Names the secret partner",
         icon: "🤝",
       },
       {
-        name: "Trick Taking",
-        value: "Follow suit or play trump",
+        name: "Card Order",
+        value: "A K Q J 10 9 8 7 5 3 (high to low). No 2s, 4s or 6s",
         icon: "🎯",
       },
     ],
@@ -379,9 +384,8 @@ const HowToPlayModal: React.FC<HowToPlayModalProps> = ({ isOpen, onClose }) => {
                 <div className="space-y-4">
                   <SectionHeading>Game Overview</SectionHeading>
                   <SectionDescription>
-                    Three of Spades is a strategic 4-player card game where
-                    players form teams and compete to win tricks while bidding
-                    for contracts.
+                    Two teams of two. Bid the points your team will take, then
+                    win tricks to get them.
                   </SectionDescription>
                 </div>
 
