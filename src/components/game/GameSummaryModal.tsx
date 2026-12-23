@@ -131,7 +131,7 @@ export const GameSummaryModal: React.FC<GameSummaryModalProps> = ({
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="max-w-xl bg-gradient-to-br from-felt-green-light/95 via-felt-green/95 to-felt-green-dark/95 border border-gold/30 shadow-2xl backdrop-blur-xl overflow-hidden">
+      <DialogContent className="max-w-xl bg-gradient-to-br from-felt-green-light/95 via-felt-green/95 to-felt-green-dark/95 border border-gold/30 shadow-2xl backdrop-blur-xl max-h-[100vh] supports-[height:100dvh]:max-h-[100dvh] overflow-y-auto">
         <DialogTitle className="sr-only">
           {getGameTitle(isViewerWinner)}
         </DialogTitle>

@@ -55,7 +55,7 @@ export const TrumpSelectionModal = ({
 
   return (
     <Dialog open={isOpen}>
-      <DialogContent className="max-w-xl w-full bg-felt-green-dark border-0 text-foreground p-0">
+      <DialogContent className="max-w-xl w-full max-h-[100vh] supports-[height:100dvh]:max-h-[100dvh] overflow-y-auto bg-felt-green-dark border-0 text-foreground p-0">
         <DialogTitle className="sr-only">
           Choose Trump & Teammate Card
         </DialogTitle>
@@ -170,18 +170,21 @@ export const TrumpSelectionModal = ({
               </div>
             )}
 
-            <button
-              type="submit"
-              disabled={trumpSuite === null || !teammateCard || !!error}
-              className="
-                w-full py-3 rounded-lg bg-gold text-primary-foreground font-bold text-lg
-                transition-all duration-200 mt-4
-                disabled:bg-muted disabled:text-muted-foreground disabled:cursor-not-allowed
-                hover:bg-gold-light
-              "
-            >
-              Submit
-            </button>
+            {/* Stays in view while the dialog scrolls on short screens */}
+            <div className="sticky bottom-0 z-20 -mx-6 !-mb-6 bg-felt-green-dark px-6 pb-6 pt-3 !mt-3">
+              <button
+                type="submit"
+                disabled={trumpSuite === null || !teammateCard || !!error}
+                className="
+                  w-full py-3 rounded-lg bg-gold text-primary-foreground font-bold text-lg
+                  transition-all duration-200
+                  disabled:bg-muted disabled:text-muted-foreground disabled:cursor-not-allowed
+                  hover:bg-gold-light
+                "
+              >
+                Submit
+              </button>
+            </div>
           </form>
         </div>
       </DialogContent>
