@@ -10,11 +10,11 @@ import {
   select,
   take,
   takeEvery,
+  takeLatest,
 } from "redux-saga/effects";
 import {
   gameStageTransition,
   passBid,
-  passBid as passBidAction,
   placeBid,
   playCard,
   setStage,
@@ -67,7 +67,12 @@ function* biddingTimerSaga(): Generator<any, void, any> {
       // Get current bidding state using selectors
       const biddingState: BiddingState = yield select(selectBiddingStateRaw);
       const stage: GameStage = yield select(selectStage);
-      if (stage !== GameStages.BIDDING || !biddingState.biddingActive) break;
+      if (
+        stage !== GameStages.BIDDING ||
+        !biddingState.biddingActive ||
+        biddingState.bidWinner !== null
+      )
+        break;
       if (biddingState.bidTimer > 0) {
         yield delay(TIMINGS.biddingTimerStepMs);
         yield put(updateBidTimer(biddingState.bidTimer - 1));
@@ -84,27 +89,27 @@ function* biddingTimerSaga(): Generator<any, void, any> {
   }
 }
 
+// Run one countdown, stopping it if the game leaves the bidding stage
+function* runBiddingTimer(): Generator<any, void, any> {
+  // todo - need to update dependency on setStage here.
+  yield race({
+    timer: call(biddingTimerSaga),
+    cancel: take(
+      (action: any) =>
+        action.type === setStage.type && action.payload !== GameStages.BIDDING
+    ),
+  });
+}
+
 // Watch for bidding round start or bidder change to restart timer
 function* watchBiddingTimerTriggers(): Generator<any, void, any> {
   console.log("Saga: watchBiddingTimerTriggers started");
-  while (true) {
-    // Wait for any of these actions
-    yield take([startBiddingRound.type, placeBid.type, passBidAction.type]);
-    console.log("Saga: watchBiddingTimerTriggers received trigger action");
-    // Start the timer, cancel if stage changes or another trigger comes in
-    // todo - need to update dependency on setStage here.
-    yield race({
-      timer: call(biddingTimerSaga),
-      cancel: take(
-        (action: any) =>
-          (action.type === setStage.type &&
-            action.payload !== GameStages.BIDDING) ||
-          action.type === startBiddingRound.type ||
-          action.type === placeBid.type ||
-          action.type === passBidAction.type
-      ),
-    });
-  }
+  // takeLatest cancels the running countdown and starts a new one for every
+  // trigger, including the passBid dispatched by the timer itself
+  yield takeLatest(
+    [startBiddingRound.type, placeBid.type, passBid.type],
+    runBiddingTimer
+  );
 }
 
 export default function* gameSaga(): Generator<any, void, any> {
