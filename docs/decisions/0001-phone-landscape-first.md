@@ -7,8 +7,8 @@
 **Decision:** Design screens for a phone held sideways (landscape) first, then for
 other screens.
 
-**Why:** Not recorded.
+**Why:** The people who play this game hold their phones sideways.
 
-**Rejected:** Portrait first. The reason is not recorded.
+**Rejected:** Portrait first, because the group does not play that way.
 
 **Enforces:** No screen is designed for portrait first, or left unusable in landscape.
