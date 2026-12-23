@@ -6,9 +6,6 @@ import App from "./App.tsx";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { GameLoadingSpinner } from "./components/LoadingSpinner";
 import "./index.css";
-import { fitPageToPhone } from "./utils/phoneZoom";
-
-fitPageToPhone();
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
