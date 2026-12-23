@@ -1,4 +1,6 @@
 // Accessibility utilities for the Three of Spades game
+import { Suite } from "@/types/game";
+import { SUITE_DATA } from "@/utils/suiteUtils";
 
 export const gameStateAnnouncements = {
   // Game stage announcements
@@ -47,20 +49,7 @@ export const cardDescriptions = {
     }
   },
 
-  getSuit: (suite: number) => {
-    switch (suite) {
-      case 0:
-        return "Spades";
-      case 1:
-        return "Hearts";
-      case 2:
-        return "Diamonds";
-      case 3:
-        return "Clubs";
-      default:
-        return "Unknown";
-    }
-  },
+  getSuit: (suite: number) => SUITE_DATA[suite as Suite]?.label ?? "Unknown",
 
   getFullDescription: (number: number, suite: number) => {
     return `${cardDescriptions.getValue(number)} of ${cardDescriptions.getSuit(suite)}`;
