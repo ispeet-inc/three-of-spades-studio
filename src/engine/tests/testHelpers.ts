@@ -3,6 +3,12 @@ import { cardPoints, createDeck, sameCard } from "../utils/cards";
 import { cut } from "../core/deal";
 import { applyMove, createGame, legalMoves } from "../core/game";
 import { randomBelow } from "../utils/random";
+import {
+  createSeries,
+  type Series,
+  type SeriesLength,
+  type SeriesResult,
+} from "../core/series";
 import { turnOf } from "../core/stages";
 import type {
   Card,
@@ -24,6 +30,14 @@ export const unwrap = (result: Result): Game => {
 
 export const newGame = (seed = 1, opener: Seat = 0): Game =>
   unwrap(createGame({ seed, opener }));
+
+export const unwrapSeries = (result: SeriesResult): Series => {
+  if (result.ok === false) throw new Error(`Rejected: ${result.reason}`);
+  return result.series;
+};
+
+export const newSeries = (seed = 1, length: SeriesLength = 4): Series =>
+  unwrapSeries(createSeries({ seed, length }));
 
 export const move = (game: Game, ...moves: Move[]): Game =>
   moves.reduce((next, each) => unwrap(applyMove(next, each)), game);

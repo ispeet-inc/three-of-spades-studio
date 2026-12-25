@@ -8,6 +8,8 @@
 //         bidding   the auction
 //         tricks    following suit and who wins a trick
 //         scoring   teams, points and the result
+//         series    1 or 4 games in a row
+//         view      what one seat may see
 // utils/  cards, seeded random numbers and input checks
 // tests/  tests and their helpers
 export { bidWinner, currentBid, MAX_BID, OPENING_BID } from "./core/bidding";
@@ -22,6 +24,25 @@ export {
   type GameResult,
   type TeamPoints,
 } from "./core/scoring";
+export {
+  applySeriesMove,
+  createSeries,
+  isSeriesOver,
+  seriesResults,
+  seriesTotals,
+  seriesWinners,
+  startNextGame,
+  type NewSeriesOptions,
+  type Series,
+  type SeriesLength,
+  type SeriesResult,
+} from "./core/series";
 export { phaseOf, turnOf } from "./core/stages";
 export { completedTricks, trickWinner } from "./core/tricks";
 export type * from "./types";
+export {
+  playerView,
+  seriesView,
+  type PlayerView,
+  type SeriesView,
+} from "./core/view";

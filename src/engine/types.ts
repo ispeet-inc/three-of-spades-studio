@@ -68,6 +68,7 @@ export type Rejection =
   | "badSeed"
   | "badOpener"
   | "badDeck"
+  | "badLength"
   | "badMove"
   | "wrongPhase"
   | "notYourTurn"
@@ -77,7 +78,9 @@ export type Rejection =
   | "bidStep"
   | "teammateCardInHand"
   | "cardNotInHand"
-  | "mustFollowSuit";
+  | "mustFollowSuit"
+  | "gameNotOver"
+  | "seriesOver";
 
 export type Result =
   | { ok: true; game: Game }
