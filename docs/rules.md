@@ -79,8 +79,8 @@ total wins. A tie for first place is a shared win.
 
 The first deal after you open the app is shuffled. Later deals, including in a new
 game or series, are **not** shuffled: the cards from the last game are stacked
-trick by trick and cut twice. This is on purpose, so that hands are more uneven
-and the game is more interesting.
+trick by trick and cut twice. This is on purpose: see
+[decision 0002](decisions/0002-cut-the-deck.md).
 
 ## Known gap in the app
 
