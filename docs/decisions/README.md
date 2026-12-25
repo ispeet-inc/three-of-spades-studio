@@ -6,6 +6,9 @@ One short file for each choice that is hard to undo.
 | --------------------------------------------------------------------------------- | -------- |
 | [0001: Phone play is designed for landscape first](0001-phone-landscape-first.md) | accepted |
 | [0002: Later games cut the deck](0002-cut-the-deck.md)                            | accepted |
+| [0003: Game rules live only in the engine](0003-rules-only-in-the-engine.md)      | proposed |
+| [0004: Sagas are removed in M1 and Redux in M3](0004-sagas-go-before-redux.md)    | proposed |
+| [0005: Players see only their own view](0005-players-see-only-their-view.md)      | proposed |
 
 ## How to add one
 

@@ -1,0 +1,157 @@
+// What one seat may know. A view is built field by field, so that nothing is
+// shown unless it is named here, and it shares no objects with the game
+import { SEATS } from "./cards";
+import { legalMoves } from "./engine";
+import {
+  gameResult,
+  isTeammateRevealed,
+  teammateOf,
+  type GameResult,
+} from "./scoring";
+import {
+  seriesResults,
+  seriesTotals,
+  seriesWinners,
+  type Series,
+  type SeriesLength,
+} from "./series";
+import {
+  completedTricks,
+  phaseOf,
+  trickPoints,
+  trickWinner,
+  turnOf,
+} from "./tricks";
+import type {
+  AuctionCall,
+  Card,
+  Contract,
+  Game,
+  Move,
+  Phase,
+  Play,
+  Seat,
+} from "./types";
+import { copyCard, isSeat } from "./validation";
+
+export interface PlayerView {
+  // Whose view this is
+  seat: Seat;
+  phase: Phase;
+  turn: Seat | null;
+  opener: Seat;
+  hand: Card[];
+  // Indexed by seat
+  cardCounts: number[];
+  auction: AuctionCall[];
+  contract: Contract | null;
+  // The current trick
+  table: Play[];
+  // Earlier tricks. A full trick still on the table is not in here
+  tricks: Play[][];
+  // Card points in the tricks each seat has won, indexed by seat
+  points: number[];
+  // The moves this seat may make now
+  moves: Move[];
+  // Null until the teammate card is played, even for the seat that holds it
+  teammate: Seat | null;
+  // Null until the game is over
+  result: GameResult | null;
+}
+
+export interface SeriesView {
+  length: SeriesLength;
+  // Starts at 1
+  gameNumber: number;
+  // Every finished game, including the running one once it is over
+  results: GameResult[];
+  // Indexed by seat
+  totals: number[];
+  // Empty until the series is over
+  winners: Seat[];
+  game: PlayerView;
+}
+
+const copyPlay = ({ seat, card }: Play): Play => ({
+  seat,
+  card: copyCard(card),
+});
+
+const copyMove = (move: Move): Move => {
+  switch (move.type) {
+    case "playCard":
+      return { type: move.type, seat: move.seat, card: copyCard(move.card) };
+    case "chooseTrump":
+      return {
+        type: move.type,
+        seat: move.seat,
+        trump: move.trump,
+        teammateCard: copyCard(move.teammateCard),
+      };
+    case "bid":
+      return { type: move.type, seat: move.seat, amount: move.amount };
+    case "pass":
+      return { type: move.type, seat: move.seat };
+    case "nextTrick":
+      return { type: move.type };
+  }
+};
+
+const copyResult = (result: GameResult): GameResult => ({
+  bid: result.bid,
+  bidWinner: result.bidWinner,
+  teammate: result.teammate,
+  teamPoints: {
+    bidding: result.teamPoints.bidding,
+    defending: result.teamPoints.defending,
+  },
+  bidMade: result.bidMade,
+  whitewash: result.whitewash,
+  scores: [...result.scores],
+});
+
+const seatPoints = (game: Game): number[] => {
+  const points = SEATS.map(() => 0);
+  if (!game.contract) return points;
+  for (const trick of completedTricks(game)) {
+    points[trickWinner(trick, game.contract.trump)] += trickPoints(trick);
+  }
+  return points;
+};
+
+export const playerView = (game: Game, seat: Seat): PlayerView => {
+  const { contract } = game;
+  const result = gameResult(game);
+  return {
+    seat,
+    phase: phaseOf(game),
+    turn: turnOf(game),
+    opener: game.opener,
+    hand: isSeat(seat) ? game.hands[seat].map(copyCard) : [],
+    cardCounts: game.hands.map(hand => hand.length),
+    auction: game.auction.map(call => ({
+      seat: call.seat,
+      amount: call.amount,
+    })),
+    contract: contract && {
+      trump: contract.trump,
+      teammateCard: copyCard(contract.teammateCard),
+    },
+    table: game.table.map(copyPlay),
+    tricks: game.tricks.map(trick => trick.map(copyPlay)),
+    points: seatPoints(game),
+    moves: legalMoves(game, seat).map(copyMove),
+    // teammateOf looks into the hands, so ask only once the card is out
+    teammate: isTeammateRevealed(game) ? teammateOf(game) : null,
+    result: result && copyResult(result),
+  };
+};
+
+export const seriesView = (series: Series, seat: Seat): SeriesView => ({
+  length: series.length,
+  gameNumber: series.earlier.length + 1,
+  results: seriesResults(series).map(copyResult),
+  totals: seriesTotals(series),
+  winners: seriesWinners(series),
+  game: playerView(series.game, seat),
+});

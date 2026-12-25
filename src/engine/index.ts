@@ -10,5 +10,24 @@ export {
   type GameResult,
   type TeamPoints,
 } from "./scoring";
+export {
+  applySeriesMove,
+  createSeries,
+  isSeriesOver,
+  seriesResults,
+  seriesTotals,
+  seriesWinners,
+  startNextGame,
+  type NewSeriesOptions,
+  type Series,
+  type SeriesLength,
+  type SeriesResult,
+} from "./series";
 export { completedTricks, phaseOf, trickWinner, turnOf } from "./tricks";
 export type * from "./types";
+export {
+  playerView,
+  seriesView,
+  type PlayerView,
+  type SeriesView,
+} from "./view";
