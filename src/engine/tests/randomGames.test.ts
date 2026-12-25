@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { cardPoints } from "./cards";
-import { gameResult, playedCards, teamPoints } from "./scoring";
+import { cardPoints } from "../utils/cards";
+import { gameResult, playedCards, teamPoints } from "../core/scoring";
 import { newGame, playRandomGame } from "./testHelpers";
-import type { Seat } from "./types";
+import type { Seat } from "../types";
 
 describe("random legal play", () => {
   it("finishes 1,000 games with all 250 points shared out", () => {

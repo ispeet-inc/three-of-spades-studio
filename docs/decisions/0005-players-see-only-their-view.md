@@ -5,7 +5,7 @@
 **Context:** A game holds every hand, the random state and, before the reveal, who the
 teammate is.
 
-**Decision:** Screens and bots get the view for their seat from `src/engine/view.ts`,
+**Decision:** Screens and bots get the view for their seat from `src/engine/core/view.ts`,
 never the Game or Series. The view names each field it shows.
 
 **Why:** A screen or bot cannot show or use a secret it was never given, and online

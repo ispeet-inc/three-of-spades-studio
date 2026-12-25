@@ -13,15 +13,15 @@ import {
   type Move,
   type Seat,
 } from "../../engine";
-import { shuffle } from "../../engine/deal";
-import { createDeck } from "../../engine/cards";
+import { shuffle } from "../../engine/core/deal";
+import { createDeck } from "../../engine/utils/cards";
 import {
   allPass,
   card,
   move,
   oneSuitEach,
   unwrap,
-} from "../../engine/testHelpers";
+} from "../../engine/tests/testHelpers";
 import { greedyBot } from "../greedy";
 import { randomBot } from "../random";
 import type { Bot } from "../types";
@@ -48,6 +48,7 @@ const play = (bots: readonly Bot[], seed: number, deck: Card[]) => {
   }
 };
 
+// A shuffled deck for this seed
 const shuffled = (seed: number) => shuffle(createDeck(), seed)[0];
 
 describe("bots", () => {

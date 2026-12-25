@@ -5,6 +5,24 @@ import reactRefresh from "eslint-plugin-react-refresh";
 import globals from "globals";
 import tseslint from "typescript-eslint";
 
+// A bot file may import its own files and the engine's public names, but never
+// the whole game
+const botImports = (engine, own) => ({
+  paths: [
+    {
+      name: engine,
+      importNames: ["Game", "Series"],
+      message: "A bot gets a PlayerView, never the whole game.",
+    },
+  ],
+  patterns: [
+    {
+      regex: `^(?!${own}(?!.*\\.\\.)|${engine.replaceAll(".", "\\.")}$)`,
+      message: "src/bots may only import itself and src/engine.",
+    },
+  ],
+});
+
 export default tseslint.config(
   { ignores: ["dist", ".claude/worktrees"] },
   {
@@ -71,21 +89,21 @@ export default tseslint.config(
         {
           object: "Math",
           property: "random",
-          message: "Use the seeded generator in random.ts.",
+          message: "Use the seeded generator in utils/random.ts.",
         },
       ],
     },
   },
-  // Engine tests may import the test runner too
+  // Files in the engine's folders may also go up one level, but no further
   {
-    files: ["src/engine/**/*.test.ts"],
+    files: ["src/engine/*/*.ts"],
     rules: {
       "no-restricted-imports": [
         "error",
         {
           patterns: [
             {
-              regex: "^(?!\\./|vitest$)|\\.\\.",
+              regex: "^(?!\\.\\.?/(?!.*\\.\\.))",
               message: "src/engine may only import its own files.",
             },
           ],
@@ -93,29 +111,35 @@ export default tseslint.config(
       ],
     },
   },
-  // A bot knows only what its view tells it
+  // Engine tests may import the test runner too. The parity test also plays the
+  // old reducer, and goes away with it
   {
-    files: ["src/bots/**/*.ts"],
-    ignores: ["src/bots/**/*.test.ts"],
+    files: ["src/engine/tests/*.test.ts"],
+    ignores: ["src/engine/tests/parity.test.ts"],
     rules: {
       "no-restricted-imports": [
         "error",
         {
-          paths: [
-            {
-              name: "../engine",
-              importNames: ["Game", "Series"],
-              message: "A bot gets a PlayerView, never the whole game.",
-            },
-          ],
           patterns: [
             {
-              regex: "^(?!\\./|\\.\\./engine$)",
-              message: "src/bots may only import itself and src/engine.",
+              regex: "^(?!vitest$|\\.\\.?/(?!.*\\.\\.))",
+              message: "src/engine may only import its own files.",
             },
           ],
         },
       ],
+    },
+  },
+  {
+    files: ["src/engine/tests/parity.test.ts"],
+    rules: { "no-restricted-imports": "off" },
+  },
+  // A bot knows only what its view tells it
+  {
+    files: ["src/bots/**/*.ts"],
+    ignores: ["src/bots/tests/**"],
+    rules: {
+      "no-restricted-imports": ["error", botImports("../engine", "\\./")],
       "no-restricted-properties": [
         "error",
         {
@@ -123,6 +147,17 @@ export default tseslint.config(
           property: "random",
           message: "Use the random state the bot is given.",
         },
+      ],
+    },
+  },
+  // Files in the bots' folders reach the engine from one level further down
+  {
+    files: ["src/bots/*/*.ts"],
+    ignores: ["src/bots/tests/**"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        botImports("../../engine", "\\.\\.?/"),
       ],
     },
   }

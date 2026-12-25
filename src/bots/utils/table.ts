@@ -1,6 +1,6 @@
 // What a seat can work out from its view while the cards are played
-import { bidWinner, SEATS, trickWinner } from "../engine";
-import type { Card, PlayerView, Seat, Suit } from "../engine";
+import { bidWinner, SEATS, trickWinner } from "../../engine";
+import type { Card, PlayerView, Seat, Suit } from "../../engine";
 import { holds } from "./cards";
 
 export interface TableFacts {
@@ -19,6 +19,7 @@ export interface TableFacts {
   missing: Record<Suit, Set<Seat>>;
 }
 
+// Gathers the facts about the tricks so far, as this seat knows them
 export const tableFacts = (view: PlayerView): TableFacts => {
   const { seat, teammate, contract, tricks, table } = view;
   if (!contract) throw new Error("No trump has been chosen");

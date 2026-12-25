@@ -1,16 +1,25 @@
 // Shared by the engine tests. Not exported from the engine
-import { cardPoints, createDeck, sameCard } from "./cards";
-import { cut } from "./deal";
-import { applyMove, createGame, legalMoves } from "./engine";
-import { randomBelow } from "./random";
+import { cardPoints, createDeck, sameCard } from "../utils/cards";
+import { cut } from "../core/deal";
+import { applyMove, createGame, legalMoves } from "../core/game";
+import { randomBelow } from "../utils/random";
 import {
   createSeries,
   type Series,
   type SeriesLength,
   type SeriesResult,
-} from "./series";
-import { turnOf } from "./tricks";
-import type { Card, Game, Move, Play, Rank, Result, Seat, Suit } from "./types";
+} from "../core/series";
+import { turnOf } from "../core/stages";
+import type {
+  Card,
+  Game,
+  Move,
+  Play,
+  Rank,
+  Result,
+  Seat,
+  Suit,
+} from "../types";
 
 export const card = (rank: Rank, suit: Suit): Card => ({ rank, suit });
 

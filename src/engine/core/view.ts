@@ -1,7 +1,7 @@
 // What one seat may know. A view is built field by field, so that nothing is
 // shown unless it is named here, and it shares no objects with the game
-import { SEATS } from "./cards";
-import { legalMoves } from "./engine";
+import { SEATS } from "../utils/cards";
+import { legalMoves } from "./game";
 import {
   gameResult,
   isTeammateRevealed,
@@ -15,13 +15,8 @@ import {
   type Series,
   type SeriesLength,
 } from "./series";
-import {
-  completedTricks,
-  phaseOf,
-  trickPoints,
-  trickWinner,
-  turnOf,
-} from "./tricks";
+import { phaseOf, turnOf } from "./stages";
+import { completedTricks, trickPoints, trickWinner } from "./tricks";
 import type {
   AuctionCall,
   Card,
@@ -31,8 +26,8 @@ import type {
   Phase,
   Play,
   Seat,
-} from "./types";
-import { copyCard, isSeat } from "./validation";
+} from "../types";
+import { copyCard, isSeat } from "../utils/validation";
 
 export interface PlayerView {
   // Whose view this is
@@ -72,11 +67,13 @@ export interface SeriesView {
   game: PlayerView;
 }
 
+// A copy, so that changing the view cannot change the game
 const copyPlay = ({ seat, card }: Play): Play => ({
   seat,
   card: copyCard(card),
 });
 
+// A copy with only the fields of that move
 const copyMove = (move: Move): Move => {
   switch (move.type) {
     case "playCard":
@@ -97,6 +94,7 @@ const copyMove = (move: Move): Move => {
   }
 };
 
+// A copy with only the fields of a result
 const copyResult = (result: GameResult): GameResult => ({
   bid: result.bid,
   bidWinner: result.bidWinner,
@@ -110,6 +108,7 @@ const copyResult = (result: GameResult): GameResult => ({
   scores: [...result.scores],
 });
 
+// Card points in the tricks each seat has won
 const seatPoints = (game: Game): number[] => {
   const points = SEATS.map(() => 0);
   if (!game.contract) return points;
@@ -119,6 +118,7 @@ const seatPoints = (game: Game): number[] => {
   return points;
 };
 
+// What this seat may see of the game, and nothing else
 export const playerView = (game: Game, seat: Seat): PlayerView => {
   const { contract } = game;
   const result = gameResult(game);
@@ -147,6 +147,7 @@ export const playerView = (game: Game, seat: Seat): PlayerView => {
   };
 };
 
+// What this seat may see of the series, and nothing else
 export const seriesView = (series: Series, seat: Seat): SeriesView => ({
   length: series.length,
   gameNumber: series.earlier.length + 1,

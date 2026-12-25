@@ -19,15 +19,15 @@ import {
   type Move,
   type Seat,
 } from "../../engine";
-import { shuffle } from "../../engine/deal";
-import { nextRandom } from "../../engine/random";
+import { shuffle } from "../../engine/core/deal";
+import { nextRandom } from "../../engine/utils/random";
 import {
   allPass,
   card,
   stackedDeck,
   suitHands,
   unwrap,
-} from "../../engine/testHelpers";
+} from "../../engine/tests/testHelpers";
 import reducer, {
   botShouldBid,
   botShouldPlayCard,
@@ -55,8 +55,10 @@ vi.mock("../../utils/constants", async importOriginal => ({
 
 type OldState = ReturnType<typeof reducer>;
 
+// A card as the old code writes it
 const toOld = ({ suit, rank }: Card): OldCard =>
   createCard(SUITS.indexOf(suit), rank === 14 ? 1 : rank);
+// An old card as the engine writes it
 const toNew = ({ suite, rank }: OldCard): Card => ({
   suit: SUITS[suite],
   rank: rank as Card["rank"],
@@ -64,6 +66,7 @@ const toNew = ({ suite, rank }: OldCard): Card => ({
 
 // Math.random gives the same numbers as the engine does from this state
 let randomState = 0;
+// Stands in for Math.random
 const seededRandom = () => {
   const [value, next] = nextRandom(randomState);
   randomState = next;
@@ -82,6 +85,7 @@ const dealOld = (deck: Card[], seed: number, opener: Seat): OldState => {
   return reducer(reducer(state, playerSetup()), startBiddingRound());
 };
 
+// The old reducer's action for an engine move
 const actionFor = (state: OldState, move: Move) => {
   switch (move.type) {
     case "bid":

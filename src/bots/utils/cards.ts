@@ -1,19 +1,23 @@
 // Questions about cards that the bots ask. Where cards tie, the first one in
 // the list wins
-import { cardPoints, createDeck, sameCard, SUITS } from "../engine";
-import type { Card, Suit } from "../engine";
+import { cardPoints, createDeck, sameCard, SUITS } from "../../engine";
+import type { Card, Suit } from "../../engine";
 
 export const CARDS_PER_SUIT = createDeck().length / SUITS.length;
 
+// Whether the card is in the list
 export const holds = (cards: Card[], card: Card) =>
   cards.some(each => sameCard(each, card));
 
+// The cards of one suit
 export const ofSuit = (cards: Card[], suit: Suit) =>
   cards.filter(card => card.suit === suit);
 
+// The card with the lowest rank
 export const lowestRanked = (cards: Card[]) =>
   cards.reduce((low, card) => (card.rank < low.rank ? card : low));
 
+// The card with the highest rank
 export const highestRanked = (cards: Card[]) =>
   cards.reduce((high, card) => (card.rank > high.rank ? card : high));
 

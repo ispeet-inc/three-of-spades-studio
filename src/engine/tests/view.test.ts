@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { bidWinner } from "./bidding";
-import { sameCard, SEATS, sortCards } from "./cards";
-import { applyMove } from "./engine";
-import { randomBelow } from "./random";
-import { teammateOf } from "./scoring";
-import { applySeriesMove, startNextGame, type Series } from "./series";
+import { bidWinner } from "../core/bidding";
+import { sameCard, SEATS, sortCards } from "../utils/cards";
+import { applyMove } from "../core/game";
+import { randomBelow } from "../utils/random";
+import { teammateOf } from "../core/scoring";
+import { applySeriesMove, startNextGame, type Series } from "../core/series";
 import {
   allPass,
   card,
@@ -14,9 +14,9 @@ import {
   randomMove,
   unwrapSeries,
 } from "./testHelpers";
-import { phaseOf, turnOf } from "./tricks";
-import type { Card, Game, Move, Phase, Seat } from "./types";
-import { playerView, seriesView } from "./view";
+import { phaseOf, turnOf } from "../core/stages";
+import type { Card, Game, Move, Phase, Seat } from "../types";
+import { playerView, seriesView } from "../core/view";
 
 interface Step {
   series: Series;

@@ -20,14 +20,9 @@ import {
   type GameResult,
   type Move,
   type Seat,
-} from "./engine";
-import { nextRandom } from "./engine/random";
-import {
-  randomMove,
-  stackedDeck,
-  suitHands,
-  unwrap,
-} from "./engine/testHelpers";
+} from "../index";
+import { nextRandom } from "../utils/random";
+import { randomMove, stackedDeck, suitHands, unwrap } from "./testHelpers";
 import reducer, {
   completeGame,
   passBid,
@@ -37,9 +32,9 @@ import reducer, {
   startBiddingRound,
   startGame,
   startNewTrick,
-} from "./store/gameSlice";
-import type { Card as OldCard } from "./types/game";
-import { createCard } from "./utils/cardUtils";
+} from "@/store/gameSlice";
+import type { Card as OldCard } from "@/types/game";
+import { createCard } from "@/utils/cardUtils";
 
 type OldState = ReturnType<typeof reducer>;
 

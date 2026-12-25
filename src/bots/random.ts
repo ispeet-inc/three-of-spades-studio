@@ -1,7 +1,6 @@
-import { currentBid, MAX_BID, SUITS } from "../engine";
+import { currentBid, MAX_BID, randomBelow, SUITS } from "../engine";
 import type { Card, Move, PlayerView } from "../engine";
-import { ofSuit } from "./cards";
-import { randomBelow } from "./seeded";
+import { ofSuit } from "./utils/cards";
 import type { Bot } from "./types";
 
 // A legal move by chance: it passes half the time, and cuts half the time when
@@ -19,6 +18,7 @@ export const randomBot: Bot = (view, rng) => {
   return [choose(view, below, pick), rng];
 };
 
+// A move by chance for whichever phase the game is in
 const choose = (
   view: PlayerView,
   below: (limit: number) => number,
@@ -52,6 +52,7 @@ const choose = (
   }
 };
 
+// A card by chance from those that may be played
 const chooseCard = (
   view: PlayerView,
   hand: Card[],

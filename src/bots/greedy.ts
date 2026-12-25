@@ -19,8 +19,8 @@ import {
   mostPoints,
   ofSuit,
   unwinnableCards,
-} from "./cards";
-import { tableFacts, winningPlay, type TableFacts } from "./table";
+} from "./utils/cards";
+import { tableFacts, winningPlay, type TableFacts } from "./utils/table";
 import type { Bot } from "./types";
 
 const POINTS_PER_LOSING_TRICK = 20;
@@ -40,6 +40,7 @@ const bidCeiling = (hand: Card[]) => {
   return MAX_BID - losers * POINTS_PER_LOSING_TRICK;
 };
 
+// Makes the smallest raise the hand is worth, or passes
 const chooseBid = (view: PlayerView): Move => {
   // Bids are listed from low to high
   const lowest = view.moves.find(move => move.type === "bid");
@@ -89,6 +90,7 @@ const wantedCard = (hand: Card[], suit: Suit, top: number) =>
     .reverse()
     .find(card => !holds(hand, card));
 
+// The card to name as the teammate card
 const chooseTeammateCard = (hand: Card[], trump: Suit): Card => {
   let options = SUITS.flatMap(suit => {
     const held = ofSuit(hand, suit);
@@ -119,6 +121,7 @@ const chooseTeammateCard = (hand: Card[], trump: Suit): Card => {
   }).card;
 };
 
+// Names the trump and the teammate card
 const chooseTrump = (view: PlayerView): Move => {
   const trump = bestTrump(view.hand);
   return {
@@ -142,6 +145,7 @@ const othersHaveTrump = (view: PlayerView, facts: TableFacts) => {
   return without.length < SEATS.length - (partner === null ? 1 : 2);
 };
 
+// The card to start a trick with
 const lead = (view: PlayerView, facts: TableFacts): Card => {
   const { hand } = view;
   const { trump, teammateCard, discarded, isBidWinner, isTeammate } = facts;
@@ -206,6 +210,7 @@ const partnerWillWin = (view: PlayerView, facts: TableFacts) => {
   );
 };
 
+// The card to play when this seat can follow the led suit
 const followSuit = (view: PlayerView, facts: TableFacts): Card => {
   const { hand } = view;
   const { trump, teammateCard, discarded, table } = facts;
@@ -261,6 +266,7 @@ const cutOrDiscard = (view: PlayerView, facts: TableFacts): Card => {
   return leastValuableAvoiding(hand, trump);
 };
 
+// Plays a card, depending on whether this seat leads or can follow
 const chooseCard = (view: PlayerView): Move => {
   const facts = tableFacts(view);
   const [first] = facts.table;
@@ -272,6 +278,7 @@ const chooseCard = (view: PlayerView): Move => {
   return { type: "playCard", seat: view.seat, card: choose(view, facts) };
 };
 
+// The move for whichever phase the game is in
 const chooseMove = (view: PlayerView): Move => {
   if (!view.moves.length) throw new Error("This seat has no move to make");
   switch (view.phase) {

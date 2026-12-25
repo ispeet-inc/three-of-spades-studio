@@ -1,10 +1,10 @@
-import { nextSeat, SEATS } from "./cards";
-import { applyMove, createGame } from "./engine";
-import { randomBelow } from "./random";
+import { nextSeat, SEATS } from "../utils/cards";
+import { applyMove, createGame } from "./game";
+import { randomBelow } from "../utils/random";
 import { gameResult, playedCards, type GameResult } from "./scoring";
-import { phaseOf } from "./tricks";
-import type { Card, Game, Move, Rejection, Seat } from "./types";
-import { isObject, isSeed } from "./validation";
+import { phaseOf } from "./stages";
+import type { Card, Game, Move, Rejection, Seat } from "../types";
+import { isObject, isSeed } from "../utils/validation";
 
 // A single game, or a series of 4
 export type SeriesLength = 1 | 4;
@@ -29,7 +29,9 @@ export type SeriesResult =
   | { ok: true; series: Series }
   | { ok: false; reason: Rejection };
 
+// The move is not allowed, and why
 const reject = (reason: Rejection): SeriesResult => ({ ok: false, reason });
+// The move is allowed, and this is the series after it
 const accept = (series: Series): SeriesResult => ({ ok: true, series });
 
 // The seed picks who opens the first game, and then deals it
@@ -57,6 +59,7 @@ export const seriesResults = (series: Series): GameResult[] => {
   return result ? [...series.earlier, result] : series.earlier;
 };
 
+// Whether the last game of the series is over
 export const isSeriesOver = (series: Series): boolean =>
   seriesResults(series).length === series.length;
 

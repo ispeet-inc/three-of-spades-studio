@@ -1,7 +1,8 @@
 import { bidWinner, currentBid, MAX_BID } from "./bidding";
-import { sameCard, SEATS } from "./cards";
-import { completedTricks, phaseOf, trickPoints, trickWinner } from "./tricks";
-import type { Card, Game, Seat } from "./types";
+import { sameCard, SEATS } from "../utils/cards";
+import { phaseOf } from "./stages";
+import { completedTricks, trickPoints, trickWinner } from "./tricks";
+import type { Card, Game, Seat } from "../types";
 
 const BID_WINNER_BONUS = 20;
 const WHITEWASH_BONUS = 50;
@@ -22,6 +23,7 @@ export interface GameResult {
   scores: number[];
 }
 
+// Every card played so far, and who played it
 const allPlays = (game: Game) => [...game.tricks.flat(), ...game.table];
 
 // The cards in the order they were played: the deck for the next game
@@ -40,6 +42,7 @@ export const teammateOf = (game: Game): Seat | null => {
   );
 };
 
+// Whether the teammate card has been played
 export const isTeammateRevealed = (game: Game): boolean => {
   const card = game.contract?.teammateCard;
   return !!card && playedCards(game).some(played => sameCard(played, card));
