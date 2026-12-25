@@ -92,7 +92,10 @@ export const PlayerArea = ({
   };
 
   return (
-    <div className={cn("flex gap-4", getPositionStyles().container)}>
+    <div
+      className={cn("flex gap-4", getPositionStyles().container)}
+      data-testid={`seat-${position}`}
+    >
       {/* Player Info */}
       <PlayerInfo
         player={player}
@@ -147,6 +150,7 @@ export const PlayerArea = ({
             return (
               <div
                 key={`card-back-${index}`}
+                data-testid="card-back"
                 className={cn(
                   "relative bg-gradient-to-br from-accent to-accent-dark rounded-lg shadow-card",
                   "w-8 h-12", // mini size for bots

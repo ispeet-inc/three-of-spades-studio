@@ -15,6 +15,7 @@
     "format:check": "prettier --check .",
     "preview": "vite preview",
     "test": "vitest run --exclude '**/.claude/**'",
+    "test:e2e": "tsc -p tsconfig.e2e.json && playwright test",
     "check": "npm run type-check && npm run lint -- --max-warnings 70 && npm test && npm run build",
     "type-check": "npx tsc --project tsconfig.app.json --noEmit"
   },
@@ -41,6 +42,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^9.9.0",
+    "@playwright/test": "1.63.0",
     "@semantic-release/changelog": "^6.0.3",
     "@semantic-release/git": "^10.0.1",
     "@semantic-release/github": "^11.0.4",
