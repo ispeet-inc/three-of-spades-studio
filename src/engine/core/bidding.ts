@@ -1,5 +1,5 @@
-import { nextSeat } from "./cards";
-import type { AuctionCall, Rejection, Seat } from "./types";
+import { nextSeat } from "../utils/cards";
+import type { AuctionCall, Rejection, Seat } from "../types";
 
 export const OPENING_BID = 165;
 export const MAX_BID = 250;

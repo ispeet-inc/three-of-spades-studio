@@ -1,5 +1,5 @@
 import { RANKS, SEATS, SUITS } from "./cards";
-import type { Card, Move, Rank, Seat, Suit } from "./types";
+import type { Card, Move, Rank, Seat, Suit } from "../types";
 
 // Checks for values that come from a caller, who may send anything
 

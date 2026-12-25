@@ -1,10 +1,10 @@
-import { nextSeat, SEATS } from "./cards";
-import { applyMove, createGame } from "./engine";
-import { randomBelow } from "./random";
+import { nextSeat, SEATS } from "../utils/cards";
+import { applyMove, createGame } from "./game";
+import { randomBelow } from "../utils/random";
 import { gameResult, playedCards, type GameResult } from "./scoring";
-import { phaseOf } from "./tricks";
-import type { Card, Game, Move, Rejection, Seat } from "./types";
-import { isObject, isSeed } from "./validation";
+import { phaseOf } from "./stages";
+import type { Card, Game, Move, Rejection, Seat } from "../types";
+import { isObject, isSeed } from "../utils/validation";
 
 // A single game, or a series of 4
 export type SeriesLength = 1 | 4;

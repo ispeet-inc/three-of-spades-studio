@@ -1,7 +1,8 @@
 import { bidWinner, currentBid, MAX_BID } from "./bidding";
-import { sameCard, SEATS } from "./cards";
-import { completedTricks, phaseOf, trickPoints, trickWinner } from "./tricks";
-import type { Card, Game, Seat } from "./types";
+import { sameCard, SEATS } from "../utils/cards";
+import { phaseOf } from "./stages";
+import { completedTricks, trickPoints, trickWinner } from "./tricks";
+import type { Card, Game, Seat } from "../types";
 
 const BID_WINNER_BONUS = 20;
 const WHITEWASH_BONUS = 50;

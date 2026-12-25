@@ -1,7 +1,7 @@
 // What one seat may know. A view is built field by field, so that nothing is
 // shown unless it is named here, and it shares no objects with the game
-import { SEATS } from "./cards";
-import { legalMoves } from "./engine";
+import { SEATS } from "../utils/cards";
+import { legalMoves } from "./game";
 import {
   gameResult,
   isTeammateRevealed,
@@ -15,13 +15,8 @@ import {
   type Series,
   type SeriesLength,
 } from "./series";
-import {
-  completedTricks,
-  phaseOf,
-  trickPoints,
-  trickWinner,
-  turnOf,
-} from "./tricks";
+import { phaseOf, turnOf } from "./stages";
+import { completedTricks, trickPoints, trickWinner } from "./tricks";
 import type {
   AuctionCall,
   Card,
@@ -31,8 +26,8 @@ import type {
   Phase,
   Play,
   Seat,
-} from "./types";
-import { copyCard, isSeat } from "./validation";
+} from "../types";
+import { copyCard, isSeat } from "../utils/validation";
 
 export interface PlayerView {
   // Whose view this is

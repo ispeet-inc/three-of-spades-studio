@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { createDeck, nextSeat, SEATS } from "./cards";
-import { deal } from "./deal";
-import { playedCards } from "./scoring";
+import { createDeck, nextSeat, SEATS } from "../utils/cards";
+import { deal } from "../core/deal";
+import { playedCards } from "../core/scoring";
 import {
   applySeriesMove,
   createSeries,
@@ -13,14 +13,14 @@ import {
   type NewSeriesOptions,
   type Series,
   type SeriesResult,
-} from "./series";
+} from "../core/series";
 import {
   finishedGame,
   newSeries,
   playRandomGame,
   unwrapSeries,
 } from "./testHelpers";
-import type { Card, Game, Move } from "./types";
+import type { Card, Game, Move } from "../types";
 
 const why = (result: SeriesResult) =>
   result.ok === false ? result.reason : "accepted";
