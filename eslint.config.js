@@ -42,5 +42,78 @@ export default tseslint.config(
       "@typescript-eslint/no-explicit-any": "warn",
       "@typescript-eslint/no-non-null-assertion": "warn",
     },
+  },
+  // The engine also has to run on a server, so it only imports its own files
+  {
+    files: ["src/engine/**/*.ts"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              regex: "^(?!\\./)|\\.\\.",
+              message: "src/engine may only import its own files.",
+            },
+          ],
+        },
+      ],
+      "no-restricted-globals": [
+        "error",
+        "window",
+        "document",
+        "localStorage",
+        "sessionStorage",
+        "navigator",
+      ],
+      "no-restricted-properties": [
+        "error",
+        {
+          object: "Math",
+          property: "random",
+          message: "Use the seeded generator in utils/random.ts.",
+        },
+      ],
+    },
+  },
+  // Files in the engine's folders may also go up one level, but no further
+  {
+    files: ["src/engine/*/*.ts"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              regex: "^(?!\\.\\.?/(?!.*\\.\\.))",
+              message: "src/engine may only import its own files.",
+            },
+          ],
+        },
+      ],
+    },
+  },
+  // Engine tests may import the test runner too. The parity test also plays the
+  // old reducer, and goes away with it
+  {
+    files: ["src/engine/tests/*.test.ts"],
+    ignores: ["src/engine/tests/parity.test.ts"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              regex: "^(?!vitest$|\\.\\.?/(?!.*\\.\\.))",
+              message: "src/engine may only import its own files.",
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    files: ["src/engine/tests/parity.test.ts"],
+    rules: { "no-restricted-imports": "off" },
   }
 );

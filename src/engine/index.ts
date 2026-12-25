@@ -1,0 +1,27 @@
+// The game engine: (game, move) -> new game, or the reason it is not allowed.
+// Everything outside this folder imports from here.
+//
+// core/   the rules, in the order of play: game.ts calls the others
+//         game      create a game, apply a move, list the legal moves
+//         stages    which phase it is and whose turn
+//         deal      shuffle, cut and deal
+//         bidding   the auction
+//         tricks    following suit and who wins a trick
+//         scoring   teams, points and the result
+// utils/  cards, seeded random numbers and input checks
+// tests/  tests and their helpers
+export { bidWinner, currentBid, MAX_BID, OPENING_BID } from "./core/bidding";
+export { cardPoints, createDeck, sameCard, SEATS, SUITS } from "./utils/cards";
+export { applyMove, createGame, legalMoves } from "./core/game";
+export {
+  gameResult,
+  isTeammateRevealed,
+  playedCards,
+  teammateOf,
+  teamPoints,
+  type GameResult,
+  type TeamPoints,
+} from "./core/scoring";
+export { phaseOf, turnOf } from "./core/stages";
+export { completedTricks, trickWinner } from "./core/tricks";
+export type * from "./types";
