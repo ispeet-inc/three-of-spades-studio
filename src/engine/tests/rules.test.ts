@@ -1,9 +1,9 @@
 // One test per rule in docs/rules.md for a single game, in the same order.
 // The 30 second limit is left to whoever runs the timer
 import { describe, expect, it } from "vitest";
-import { bidWinner, currentBid } from "./bidding";
-import { cardPoints, createDeck, SEATS } from "./cards";
-import { applyMove, createGame, legalMoves } from "./engine";
+import { bidWinner, currentBid } from "../core/bidding";
+import { cardPoints, createDeck, SEATS } from "../utils/cards";
+import { applyMove, createGame, legalMoves } from "../core/game";
 import {
   gameResult,
   isTeammateRevealed,
@@ -11,7 +11,7 @@ import {
   teammateOf,
   teamPoints,
   type GameResult,
-} from "./scoring";
+} from "../core/scoring";
 import {
   allPass,
   card,
@@ -24,8 +24,9 @@ import {
   reason,
   unwrap,
 } from "./testHelpers";
-import { phaseOf, trickWinner, turnOf } from "./tricks";
-import type { Game, Play, Seat, Suit } from "./types";
+import { phaseOf, turnOf } from "../core/stages";
+import { trickWinner } from "../core/tricks";
+import type { Game, Play, Seat, Suit } from "../types";
 
 const bid = (seat: Seat, amount: number) => ({
   type: "bid" as const,

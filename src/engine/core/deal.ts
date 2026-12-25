@@ -1,6 +1,6 @@
-import { SEATS, sortCards } from "./cards";
-import { randomBelow } from "./random";
-import type { Card } from "./types";
+import { SEATS, sortCards } from "../utils/cards";
+import { randomBelow } from "../utils/random";
+import type { Card } from "../types";
 
 export const shuffle = (
   cards: Card[],

@@ -1,4 +1,4 @@
-import type { Card, Rank, Seat, Suit } from "./types";
+import type { Card, Rank, Seat, Suit } from "../types";
 
 export const SEATS: readonly Seat[] = [0, 1, 2, 3];
 export const SUITS: readonly Suit[] = ["spades", "hearts", "clubs", "diamonds"];

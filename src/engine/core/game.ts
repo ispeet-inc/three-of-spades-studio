@@ -1,3 +1,4 @@
+// Start here: createGame deals a game, and applyMove takes it one move further
 import {
   bidError,
   currentBid,
@@ -6,9 +7,10 @@ import {
   minimumRaise,
   OPENING_BID,
 } from "./bidding";
-import { createDeck, sameCard, SUITS, TRICKS_PER_GAME } from "./cards";
+import { createDeck, sameCard, SUITS, TRICKS_PER_GAME } from "../utils/cards";
 import { cut, deal, shuffle } from "./deal";
-import { phaseOf, playableCards, turnOf } from "./tricks";
+import { phaseOf, turnOf } from "./stages";
+import { playableCards } from "./tricks";
 import type {
   Game,
   Move,
@@ -17,7 +19,7 @@ import type {
   Rejection,
   Result,
   Seat,
-} from "./types";
+} from "../types";
 import {
   copyCard,
   isDeck,
@@ -25,7 +27,7 @@ import {
   isObject,
   isSeat,
   isSeed,
-} from "./validation";
+} from "../utils/validation";
 
 const reject = (reason: Rejection): Result => ({ ok: false, reason });
 const accept = (game: Game): Result => ({ ok: true, game });
@@ -61,72 +63,79 @@ const PHASE_FOR_MOVE: Record<Move["type"], Phase> = {
   nextTrick: "trickDone",
 };
 
+type MoveOf<T extends Move["type"]> = Extract<Move, { type: T }>;
+
+const bid = (game: Game, { seat, amount }: MoveOf<"bid">): Result => {
+  const error = bidError(currentBid(game.auction), amount);
+  if (error) return reject(error);
+  return accept({ ...game, auction: [...game.auction, { seat, amount }] });
+};
+
+const pass = (game: Game, { seat }: MoveOf<"pass">): Result =>
+  accept({ ...game, auction: [...game.auction, { seat, amount: null }] });
+
+const chooseTrump = (game: Game, move: MoveOf<"chooseTrump">): Result => {
+  const teammateCard = copyCard(move.teammateCard);
+  if (game.hands[move.seat].some(card => sameCard(card, teammateCard))) {
+    return reject("teammateCardInHand");
+  }
+  return accept({ ...game, contract: { trump: move.trump, teammateCard } });
+};
+
+const playCard = (game: Game, move: MoveOf<"playCard">): Result => {
+  const { seat } = move;
+  const hand = game.hands[seat];
+  const card = hand.find(held => sameCard(held, move.card));
+  if (!card) return reject("cardNotInHand");
+  if (!playableCards(hand, game.table).includes(card)) {
+    return reject("mustFollowSuit");
+  }
+
+  const table = [...game.table, { seat, card }];
+  const hands = game.hands.map((held, index) =>
+    index === seat ? held.filter(other => other !== card) : held
+  );
+  // The last trick has no "next trick" move: the game is simply over
+  const isLastCard =
+    table.length === 4 && game.tricks.length === TRICKS_PER_GAME - 1;
+  return accept({
+    ...game,
+    hands,
+    table: isLastCard ? [] : table,
+    tricks: isLastCard ? [...game.tricks, table] : game.tricks,
+  });
+};
+
+const nextTrick = (game: Game): Result =>
+  accept({ ...game, table: [], tricks: [...game.tricks, game.table] });
+
 // Returns a new game and leaves the one it is given untouched. The move is
 // checked in full; the game must be one that this engine made.
 export const applyMove = (game: Game, move: Move): Result => {
+  // 1. Is it a move, and does this phase allow it?
   if (!isMove(move)) return reject("badMove");
   if (phaseOf(game) !== PHASE_FOR_MOVE[move.type]) return reject("wrongPhase");
+  if (move.type === "nextTrick") return nextTrick(game);
 
-  if (move.type === "nextTrick") {
-    return accept({
-      ...game,
-      table: [],
-      tricks: [...game.tricks, game.table],
-    });
+  // 2. Is it this seat's turn?
+  if (
+    (move.type === "bid" || move.type === "pass") &&
+    hasPassed(game.auction, move.seat)
+  ) {
+    return reject("alreadyPassed");
   }
+  if (turnOf(game) !== move.seat) return reject("notYourTurn");
 
-  const { seat } = move;
-  if (move.type === "bid" || move.type === "pass") {
-    if (hasPassed(game.auction, seat)) return reject("alreadyPassed");
-  }
-  if (turnOf(game) !== seat) return reject("notYourTurn");
-
+  // 3. Do the rules allow it?
   switch (move.type) {
-    case "bid": {
-      const error = bidError(currentBid(game.auction), move.amount);
-      if (error) return reject(error);
-      return accept({
-        ...game,
-        auction: [...game.auction, { seat, amount: move.amount }],
-      });
-    }
+    case "bid":
+      return bid(game, move);
     case "pass":
-      return accept({
-        ...game,
-        auction: [...game.auction, { seat, amount: null }],
-      });
-    case "chooseTrump": {
-      const teammateCard = copyCard(move.teammateCard);
-      if (game.hands[seat].some(card => sameCard(card, teammateCard))) {
-        return reject("teammateCardInHand");
-      }
-      return accept({
-        ...game,
-        contract: { trump: move.trump, teammateCard },
-      });
-    }
-    case "playCard": {
-      const hand = game.hands[seat];
-      const card = hand.find(held => sameCard(held, move.card));
-      if (!card) return reject("cardNotInHand");
-      if (!playableCards(hand, game.table).includes(card)) {
-        return reject("mustFollowSuit");
-      }
-
-      const table = [...game.table, { seat, card }];
-      const hands = game.hands.map((held, index) =>
-        index === seat ? held.filter(other => other !== card) : held
-      );
-      // The last trick has no "next trick" move: the game is simply over
-      const isLastCard =
-        table.length === 4 && game.tricks.length === TRICKS_PER_GAME - 1;
-      return accept({
-        ...game,
-        hands,
-        table: isLastCard ? [] : table,
-        tricks: isLastCard ? [...game.tricks, table] : game.tricks,
-      });
-    }
+      return pass(game, move);
+    case "chooseTrump":
+      return chooseTrump(game, move);
+    case "playCard":
+      return playCard(game, move);
   }
 };
 

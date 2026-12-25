@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { createDeck, SEATS } from "./cards";
-import { applyMove, createGame, legalMoves } from "./engine";
+import { createDeck, SEATS } from "../utils/cards";
+import { applyMove, createGame, legalMoves } from "../core/game";
 import {
   allPass,
   card,
@@ -12,7 +12,7 @@ import {
   reason,
   unwrap,
 } from "./testHelpers";
-import type { Game, Move, NewGameOptions, Seat } from "./types";
+import type { Game, Move, NewGameOptions, Seat } from "../types";
 
 const deepFreeze = <T>(value: T): T => {
   if (value && typeof value === "object") {
