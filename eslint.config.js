@@ -23,6 +23,16 @@ const botImports = (engine, own) => ({
   ],
 });
 
+// The loop may import its own files, the engine and the bots
+const loopImports = (up, own) => ({
+  patterns: [
+    {
+      regex: `^(?!${own}(?!.*\\.\\.)|${up}(engine|bots)$)`,
+      message: "src/loop may only import itself, src/engine and src/bots.",
+    },
+  ],
+});
+
 export default tseslint.config(
   { ignores: ["dist", ".claude/worktrees"] },
   {
@@ -158,6 +168,48 @@ export default tseslint.config(
       "no-restricted-imports": [
         "error",
         botImports("../../engine", "\\.\\.?/"),
+      ],
+    },
+  },
+  // The loop is given its clock and its seed, and knows nothing of the screen
+  {
+    files: ["src/loop/**/*.ts"],
+    ignores: ["src/loop/tests/**"],
+    rules: {
+      "no-restricted-imports": ["error", loopImports("\\.\\./", "\\./")],
+      "no-restricted-globals": [
+        "error",
+        "window",
+        "document",
+        "localStorage",
+        "sessionStorage",
+        "navigator",
+        "Date",
+        "performance",
+        "setTimeout",
+        "clearTimeout",
+        "setInterval",
+        "clearInterval",
+        "requestAnimationFrame",
+      ],
+      "no-restricted-properties": [
+        "error",
+        {
+          object: "Math",
+          property: "random",
+          message: "The loop's seed is passed in.",
+        },
+      ],
+    },
+  },
+  // Files in the loop's folders reach the others from one level further down
+  {
+    files: ["src/loop/*/*.ts"],
+    ignores: ["src/loop/tests/**"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        loopImports("\\.\\./\\.\\./", "\\.\\.?/"),
       ],
     },
   }

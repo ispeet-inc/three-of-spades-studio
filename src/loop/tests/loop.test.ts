@@ -1,0 +1,471 @@
+import { describe, expect, it } from "vitest";
+import { greedyBot, randomBot, type Bot } from "../../bots";
+import {
+  createDeck,
+  createSeries,
+  randomBelow,
+  SEATS,
+  type Card,
+  type Move,
+  type Seat,
+} from "../../engine";
+import {
+  card,
+  stackedDeck,
+  suitHands,
+  unwrapSeries,
+} from "../../engine/tests/testHelpers";
+import {
+  BID_TIMER_DURATION,
+  TIMINGS as APP_TIMINGS,
+} from "../../utils/constants";
+import { createLoop, TIMINGS } from "..";
+import type { Loop, LoopOptions, Player, Problem, Step } from "../types";
+import { fakeClock } from "./fakeClock";
+
+const PEOPLE: Player[] = SEATS.map(() => "person");
+const GREEDY: Player[] = SEATS.map(() => greedyBot);
+
+// A loop on a fake clock, which also collects what went wrong
+const start = (options: Partial<LoopOptions> = {}) => {
+  const time = fakeClock();
+  const problems: Problem[] = [];
+  const created = createLoop({
+    seed: 1,
+    length: 4,
+    seats: PEOPLE,
+    clock: time.clock,
+    onError: problem => problems.push(problem),
+    ...options,
+  });
+  if (created.ok === false) throw new Error(created.reason);
+  return { ...time, loop: created.loop, problems };
+};
+
+type Running = ReturnType<typeof start>;
+
+// The view of the seat whose turn it is
+const onTurn = (loop: Loop) => loop.view(loop.view(0).game.turn as Seat);
+
+// Makes the first legal move for the seat on turn, or the one asked for
+const act = (loop: Loop, type?: Move["type"]) => {
+  const { game } = onTurn(loop);
+  const chosen = game.moves.find(move => !type || move.type === type) as Move;
+  expect(loop.move(game.seat, chosen)).toEqual({ ok: true });
+};
+
+// Fires timers and plays for the people until the loop reaches the step
+const runTo = (run: Running, step: Step) => {
+  for (let i = 0; i < 2000; i++) {
+    const view = run.loop.view(0);
+    if (view.step === step) return;
+    if (view.step === "contractShown") run.loop.next(0);
+    else if (view.step === "turn" && run.pending() === 0) act(run.loop);
+    // A person's bid: pass, so that the auction ends
+    else if (view.step === "turn" && view.game.phase === "bidding") {
+      const { seat, moves } = onTurn(run.loop).game;
+      const pass = moves.find(move => move.type === "pass") as Move;
+      if (run.loop.move(seat, pass).ok === false) run.tick();
+    } else run.tick();
+  }
+  throw new Error(`Never reached ${step}`);
+};
+
+// Everything that any seat can see
+const allViews = (loop: Loop) => JSON.stringify(SEATS.map(loop.view));
+
+describe("a series of bots", () => {
+  it("plays all 4 games with nothing to report", () => {
+    for (const seats of [GREEDY, SEATS.map(() => randomBot)]) {
+      const run = start({ seats });
+      const steps = new Set<Step>();
+      run.loop.subscribe(() => steps.add(run.loop.view(0).step));
+      while (run.loop.view(0).step !== "finished") run.tick();
+
+      const view = run.loop.view(0);
+      expect(view.results).toHaveLength(4);
+      expect(view.winners.length).toBeGreaterThan(0);
+      expect(run.problems).toEqual([]);
+      expect(run.pending()).toBe(0);
+      // Nobody is there to move on, so the contract is not held on show
+      expect(steps).not.toContain("contractShown");
+      expect(steps).toContain("gameSummary");
+    }
+  });
+
+  it("lasts as long as each step does today", () => {
+    const run = start({ seats: GREEDY, length: 1 });
+    const waits: string[] = [];
+    while (run.loop.view(0).step !== "finished") {
+      const { step, game } = run.loop.view(0);
+      const kind = step === "turn" ? game.phase : step;
+      waits.push(`${kind} ${run.tick()}`);
+    }
+    expect([...new Set(waits)].sort()).toEqual([
+      "auctionWon 3000",
+      "bidding 2000",
+      "choosingTrump 2000",
+      "dealing 2000",
+      "playing 1000",
+      "trickCollected 2500",
+      "trickShown 1500",
+    ]);
+    expect(waits.filter(wait => wait.startsWith("trickShown"))).toHaveLength(
+      10
+    );
+  });
+
+  it("uses the timings of the app", () => {
+    expect(TIMINGS).toMatchObject({
+      bidTimer: BID_TIMER_DURATION * APP_TIMINGS.biddingTimerStepMs,
+      botBid: APP_TIMINGS.botBidThinkMs,
+      botTrump: APP_TIMINGS.botTrumpThinkMs,
+      botPlay: APP_TIMINGS.botPlayDelayMs,
+      auctionWon: APP_TIMINGS.biddingResultDelayMs,
+      trickShown: APP_TIMINGS.trickDisplayMs,
+      trickCollected:
+        APP_TIMINGS.collectionAnimationMs + APP_TIMINGS.collectionBufferMs,
+      gameSummary: APP_TIMINGS.nextGameAutoStartMs,
+    });
+  });
+});
+
+describe("a series with people", () => {
+  it("plays all 4 games", () => {
+    const run = start({ seats: ["person", greedyBot, greedyBot, greedyBot] });
+    let games = 0;
+    while (run.loop.view(0).step !== "finished") {
+      runTo(run, games === 3 ? "finished" : "gameSummary");
+      if (++games < 4) expect(run.loop.next(0)).toEqual({ ok: true });
+    }
+    expect(run.loop.view(0).results).toHaveLength(4);
+    expect(run.problems).toEqual([]);
+  });
+
+  it("waits on the contract until a person moves on", () => {
+    const run = start({ seats: ["person", greedyBot, greedyBot, greedyBot] });
+    runTo(run, "contractShown");
+    expect(run.pending()).toBe(0);
+    expect(run.loop.next(1)).toEqual({ ok: false, reason: "notAPerson" });
+    expect(run.loop.view(0).game.moves).toEqual([]);
+    expect(run.loop.next(0)).toEqual({ ok: true });
+    expect(run.loop.view(0).step).toBe("turn");
+  });
+
+  it("deals the next game by itself after the summary", () => {
+    const run = start();
+    runTo(run, "gameSummary");
+    expect(run.loop.view(0).until).toBe(run.clock.now() + 30_000);
+    run.advance(29_999);
+    expect(run.loop.view(0).gameNumber).toBe(1);
+    run.advance(1);
+    expect(run.loop.view(0)).toMatchObject({ gameNumber: 2, step: "dealing" });
+  });
+
+  it("never waits for a person to play a card or name the trump", () => {
+    const run = start();
+    runTo(run, "auctionWon");
+    run.advance(TIMINGS.auctionWon);
+    expect(run.loop.view(0).game.phase).toBe("choosingTrump");
+    expect(run.pending()).toBe(0);
+    expect(run.loop.view(0).until).toBeNull();
+    act(run.loop);
+    run.loop.next(0);
+    expect(run.loop.view(0).game.phase).toBe("playing");
+    expect(run.pending()).toBe(0);
+  });
+});
+
+describe("the bid timer", () => {
+  // Past the deal, to the first turn to bid
+  const bidding = () => {
+    const run = start();
+    run.advance(TIMINGS.dealing);
+    return run;
+  };
+
+  it("passes for a person who does not act", () => {
+    const run = bidding();
+    const first = run.loop.view(0).game.turn as Seat;
+    expect(run.loop.view(0).until).toBe(run.clock.now() + 30_000);
+    run.advance(29_999);
+    expect(run.loop.view(0).game.turn).toBe(first);
+    run.advance(1);
+    expect(run.loop.view(0).game.auction.at(-1)).toEqual({
+      seat: first,
+      amount: null,
+    });
+  });
+
+  it("restarts on each turn, after a bid as after a pass", () => {
+    const run = bidding();
+    for (const type of ["bid", "pass"] as const) {
+      run.advance(20_000);
+      act(run.loop, type);
+      const second = run.loop.view(0).game.turn;
+      expect(run.loop.view(0).until).toBe(run.clock.now() + 30_000);
+      run.advance(29_999);
+      expect(run.loop.view(0).game.turn).toBe(second);
+      expect(run.pending()).toBe(1);
+    }
+  });
+
+  it("stops once the auction is won", () => {
+    const run = bidding();
+    for (let i = 0; i < 3; i++) act(run.loop, "pass");
+    expect(run.loop.view(0).step).toBe("auctionWon");
+    // Only the pause is left
+    expect(run.pending()).toBe(1);
+    run.advance(TIMINGS.bidTimer * 2);
+    expect(run.loop.view(0).game.phase).toBe("choosingTrump");
+    expect(run.loop.view(0).game.auction).toHaveLength(4);
+  });
+
+  it("refuses a move that comes after time, even before it has fired", () => {
+    const run = bidding();
+    const { seat, moves } = onTurn(run.loop).game;
+    run.sleep(TIMINGS.bidTimer);
+    expect(run.loop.move(seat, moves[1])).toEqual({
+      ok: false,
+      reason: "tooLate",
+    });
+    run.advance(0);
+    expect(run.loop.move(seat, moves[1])).toMatchObject({ ok: false });
+    expect(run.loop.view(0).game.auction.at(-1)?.amount).toBeNull();
+  });
+});
+
+describe("a refused move", () => {
+  // Expects the reason, with nothing changed and nobody told
+  const refused = (run: Running, seat: Seat, move: unknown, reason: string) => {
+    const before = allViews(run.loop);
+    let told = 0;
+    const leave = run.loop.subscribe(() => told++);
+    expect(run.loop.move(seat, move as Move)).toEqual({ ok: false, reason });
+    expect(allViews(run.loop)).toBe(before);
+    expect(told).toBe(0);
+    leave();
+  };
+
+  it("is one for another seat, out of turn, or in a pause", () => {
+    const run = start();
+    refused(run, 0, { type: "pass", seat: 0 }, "notNow");
+    run.advance(TIMINGS.dealing);
+    const turn = run.loop.view(0).game.turn as Seat;
+    const other = SEATS.find(seat => seat !== turn) as Seat;
+    refused(run, other, { type: "pass", seat: turn }, "notYourSeat");
+    refused(run, other, { type: "pass", seat: other }, "notYourTurn");
+    refused(run, turn, { type: "nextTrick" }, "loopOnly");
+    refused(run, turn, null, "badMove");
+    refused(run, turn, { type: "bid", seat: turn, amount: 1 }, "bidTooLow");
+    expect(run.loop.view(other).game.moves).toEqual([]);
+  });
+
+  it("is one from a bot's seat, or before the trick is cleared", () => {
+    const bots = start({ seats: ["person", greedyBot, greedyBot, greedyBot] });
+    refused(bots, 1, { type: "pass", seat: 1 }, "notAPerson");
+
+    const run = start();
+    runTo(run, "trickShown");
+    for (const seat of SEATS) {
+      expect(run.loop.view(seat).game.moves).toEqual([]);
+      refused(run, seat, { type: "nextTrick" }, "loopOnly");
+    }
+    expect(run.loop.next(0)).toEqual({ ok: false, reason: "notWaiting" });
+  });
+});
+
+describe("stop", () => {
+  it("cancels every timer at every step, and nothing happens after it", () => {
+    // Stops one more step into the series each time
+    for (let stopAt = 0; stopAt < 150; stopAt++) {
+      const run = start({ seats: GREEDY });
+      for (let i = 0; i < stopAt; i++) run.tick();
+      let told = 0;
+      run.loop.subscribe(() => told++);
+      const before = allViews(run.loop);
+      run.loop.stop();
+      expect(run.pending()).toBe(0);
+      run.advance(1_000_000);
+      expect(allViews(run.loop)).toBe(before);
+      expect(told).toBe(0);
+    }
+  });
+
+  it("refuses moves afterwards", () => {
+    const run = start();
+    run.advance(TIMINGS.dealing);
+    const { seat, moves } = onTurn(run.loop).game;
+    run.loop.stop();
+    const stopped = { ok: false, reason: "stopped" };
+    expect(run.loop.move(seat, moves[0])).toEqual(stopped);
+    expect(run.loop.next(seat)).toEqual(stopped);
+    expect(run.pending()).toBe(0);
+  });
+
+  it("works from inside a listener", () => {
+    const run = start({ seats: GREEDY });
+    let told = 0;
+    run.loop.subscribe(() => run.loop.stop());
+    run.loop.subscribe(() => told++);
+    run.tick();
+    expect(run.pending()).toBe(0);
+    expect(told).toBe(0);
+  });
+});
+
+describe("a failing bot", () => {
+  const throws: Bot = () => {
+    throw new Error("broken");
+  };
+  // A move for a card nobody holds in this phase
+  const illegal: Bot = (view, rng) => [
+    { type: "playCard", seat: view.seat, card: card(3, "spades") },
+    rng,
+  ];
+  const otherSeat: Bot = (view, rng) => [
+    { type: "pass", seat: ((view.seat + 1) % SEATS.length) as Seat },
+    rng,
+  ];
+  const nothing = (() => undefined) as unknown as Bot;
+
+  it("does not freeze the game, and is reported", () => {
+    for (const bot of [throws, illegal, otherSeat, nothing]) {
+      const run = start({ seats: SEATS.map(() => bot) });
+      while (run.loop.view(0).step !== "finished") run.tick();
+      expect(run.loop.view(0).results).toHaveLength(4);
+      expect(run.problems.length).toBeGreaterThan(100);
+      expect(run.problems[0]).toMatchObject({ source: "bot" });
+    }
+  });
+
+  it("has the first legal move played for it", () => {
+    const run = start({ seats: SEATS.map(() => throws) });
+    run.advance(TIMINGS.dealing);
+    const { seat } = onTurn(run.loop).game;
+    run.advance(TIMINGS.botBid);
+    expect(run.loop.view(0).game.auction.at(-1)).toEqual({
+      seat,
+      amount: null,
+    });
+  });
+});
+
+describe("a listener", () => {
+  it("that throws stops neither the game nor the others", () => {
+    const run = start({ seats: GREEDY, length: 1 });
+    let told = 0;
+    run.loop.subscribe(() => {
+      throw new Error("broken");
+    });
+    run.loop.subscribe(() => told++);
+    while (run.loop.view(0).step !== "finished") run.tick();
+    expect(told).toBe(run.problems.length);
+    expect(run.problems[0]).toMatchObject({ source: "listener" });
+  });
+
+  it("may move as soon as it is told", () => {
+    const run = start();
+    run.loop.subscribe(() => {
+      const view = run.loop.view(0);
+      if (view.step === "contractShown") run.loop.next(0);
+      else if (view.step === "turn") act(run.loop);
+    });
+    while (run.loop.view(0).step !== "gameSummary") run.tick();
+    expect(run.problems).toEqual([]);
+    expect(run.pending()).toBe(1);
+  });
+
+  it("is not told once it has left", () => {
+    const run = start({ seats: GREEDY });
+    let told = 0;
+    const leave = run.loop.subscribe(() => told++);
+    leave();
+    run.tick();
+    expect(told).toBe(0);
+  });
+});
+
+describe("what comes out", () => {
+  it("is a copy that cannot change the game", () => {
+    const run = start();
+    run.advance(TIMINGS.dealing);
+    const before = allViews(run.loop);
+    const view = onTurn(run.loop);
+    view.game.hand.length = 0;
+    view.game.auction.length = 0;
+    view.game.moves.length = 0;
+    view.totals[0] = 999;
+    expect(allViews(run.loop)).toBe(before);
+  });
+
+  it("is a seat's view, the step and the time left", () => {
+    expect(Object.keys(start().loop.view(0)).sort()).toEqual(
+      [
+        "length",
+        "gameNumber",
+        "results",
+        "totals",
+        "winners",
+        "game",
+        "step",
+        "until",
+      ].sort()
+    );
+  });
+});
+
+describe("a new loop", () => {
+  it("rejects bad options", () => {
+    const why = (options: object) => {
+      const created = createLoop({
+        seed: 1,
+        length: 4,
+        seats: PEOPLE,
+        clock: fakeClock().clock,
+        ...options,
+      } as LoopOptions);
+      return created.ok === false ? created.reason : "accepted";
+    };
+    expect(why({ seats: [greedyBot] })).toBe("badSeats");
+    expect(why({ seed: -1 })).toBe("badSeed");
+    expect(why({ length: 3 })).toBe("badLength");
+    expect(why({ deck: createDeck().slice(1) })).toBe("badDeck");
+  });
+
+  it("can cut the last game's cards", () => {
+    const first = start({ seats: GREEDY, length: 1 });
+    while (first.loop.view(0).step !== "finished") first.tick();
+    const deck: Card[] = first.loop
+      .view(0)
+      .game.tricks.flat()
+      .map(play => play.card);
+    const second = start({ deck, seed: 2 });
+    const expected = unwrapSeries(
+      createSeries({ seed: 2, length: 4, deck })
+    ).game;
+    expect(SEATS.map(seat => second.loop.view(seat).game.hand)).toEqual(
+      expected.hands
+    );
+  });
+
+  it("celebrates a whitewash before the result", () => {
+    // Seat 0 is dealt every spade, so wins every trick with spades as trumps
+    const seed = 3;
+    const [, dealSeed] = randomBelow(seed, SEATS.length);
+    const run = start({
+      seed,
+      length: 1,
+      deck: stackedDeck(suitHands(), dealSeed),
+    });
+    run.advance(TIMINGS.dealing);
+    while (run.loop.view(0).game.phase === "bidding") {
+      if (run.loop.view(0).step !== "turn") break;
+      act(run.loop, run.loop.view(0).game.turn === 0 ? "bid" : "pass");
+    }
+    runTo(run, "whitewash");
+    expect(run.loop.view(0).game.result?.whitewash).toBe(true);
+    expect(run.tick()).toBe(5000);
+    expect(run.loop.view(0).step).toBe("finished");
+  });
+});
