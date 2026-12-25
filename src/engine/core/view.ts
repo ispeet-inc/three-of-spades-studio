@@ -67,11 +67,13 @@ export interface SeriesView {
   game: PlayerView;
 }
 
+// A copy, so that changing the view cannot change the game
 const copyPlay = ({ seat, card }: Play): Play => ({
   seat,
   card: copyCard(card),
 });
 
+// A copy with only the fields of that move
 const copyMove = (move: Move): Move => {
   switch (move.type) {
     case "playCard":
@@ -92,6 +94,7 @@ const copyMove = (move: Move): Move => {
   }
 };
 
+// A copy with only the fields of a result
 const copyResult = (result: GameResult): GameResult => ({
   bid: result.bid,
   bidWinner: result.bidWinner,
@@ -105,6 +108,7 @@ const copyResult = (result: GameResult): GameResult => ({
   scores: [...result.scores],
 });
 
+// Card points in the tricks each seat has won
 const seatPoints = (game: Game): number[] => {
   const points = SEATS.map(() => 0);
   if (!game.contract) return points;
@@ -114,6 +118,7 @@ const seatPoints = (game: Game): number[] => {
   return points;
 };
 
+// What this seat may see of the game, and nothing else
 export const playerView = (game: Game, seat: Seat): PlayerView => {
   const { contract } = game;
   const result = gameResult(game);
@@ -142,6 +147,7 @@ export const playerView = (game: Game, seat: Seat): PlayerView => {
   };
 };
 
+// What this seat may see of the series, and nothing else
 export const seriesView = (series: Series, seat: Seat): SeriesView => ({
   length: series.length,
   gameNumber: series.earlier.length + 1,
