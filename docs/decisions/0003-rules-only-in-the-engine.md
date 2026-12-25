@@ -1,6 +1,6 @@
 # 0003: Game rules live only in the engine
 
-**Status:** proposed
+**Status:** accepted
 
 **Context:** The rules are spread over the app's state, sagas and screens. Online play
 would need the same rules on a server.

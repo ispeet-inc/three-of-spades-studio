@@ -1,6 +1,6 @@
 # 0004: Sagas are removed in M1 and Redux in M3
 
-**Status:** proposed
+**Status:** accepted
 
 **Context:** The app runs the game with a Redux slice and redux-saga, and both are due
 to go.

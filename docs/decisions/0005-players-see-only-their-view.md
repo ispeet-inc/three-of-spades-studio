@@ -1,6 +1,6 @@
 # 0005: Players see only their own view
 
-**Status:** proposed
+**Status:** accepted
 
 **Context:** A game holds every hand, the random state and, before the reveal, who the
 teammate is.
