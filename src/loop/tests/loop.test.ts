@@ -210,6 +210,19 @@ describe("the bid timer", () => {
     }
   });
 
+  it("gives a seat its full time when the turn comes round again", () => {
+    const run = bidding();
+    const first = run.loop.view(0).game.turn;
+    for (let i = 0; i < SEATS.length; i++) {
+      run.advance(5000);
+      act(run.loop, "bid");
+      expect(run.pending()).toBe(1);
+    }
+    expect(run.loop.view(0).game.turn).toBe(first);
+    run.advance(29_999);
+    expect(run.loop.view(0).game.turn).toBe(first);
+  });
+
   it("stops once the auction is won", () => {
     const run = bidding();
     for (let i = 0; i < 3; i++) act(run.loop, "pass");
