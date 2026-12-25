@@ -19,7 +19,7 @@ wrong. You do not fix anything.
 
 ## 1. Start the app
 
-Read `CLAUDE.md` and `docs/rules.md` (what correct looks like). Note
+Read `AGENTS.md` and `docs/rules.md` (what correct looks like). Note
 `git status --short` in the repo. If `node_modules` is missing, run `npm ci`.
 
 Start your own server, so you know which code you are testing. Use port 8080, or
@@ -118,7 +118,7 @@ Keep the report short:
 - What you played and how far you got
 - **This ran in Chromium at 844x390, not iPhone Safari.** The owner should still check
   key changes on a real iPhone.
-- For each problem: P0, P1 or P2 (see `CLAUDE.md`), steps, expected, actual, screenshot path and console errors
+- For each problem: P0, P1 or P2 (see `AGENTS.md`), steps, expected, actual, screenshot path and console errors
 - What you did not check
 
 Do not report a problem you only guessed from the code. Say when something is already

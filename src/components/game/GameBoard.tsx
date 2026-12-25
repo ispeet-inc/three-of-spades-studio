@@ -127,7 +127,7 @@ export const GameBoard = ({
 
   return (
     <main
-      className="min-h-screen bg-gradient-felt relative overflow-hidden"
+      className="min-h-screen supports-[height:100dvh]:min-h-[100dvh] bg-gradient-felt relative overflow-hidden"
       role="main"
       aria-label="Three of Spades game board"
     >
@@ -219,7 +219,7 @@ export const GameBoard = ({
 
       {/* Main Game Area */}
       <section
-        className="relative h-screen flex items-center justify-center"
+        className="relative h-screen supports-[height:100dvh]:h-[100dvh] flex items-center justify-center"
         aria-label="Game playing area"
       >
         {/* Center Table Area */}
