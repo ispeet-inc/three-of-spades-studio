@@ -323,7 +323,11 @@ test("a full series on a phone, then another one starts", async ({
             await page.getByRole("spinbutton").fill("250");
             const bid = page.getByRole("button", { name: "Bid", exact: true });
             if (await bid.isEnabled()) await bid.tap();
-            else await page.getByRole("button", { name: "Cancel" }).tap();
+            else {
+              // A bot already bid 250
+              await page.getByRole("button", { name: "Cancel" }).tap();
+              await pass.tap();
+            }
           } else if (raises > 0) {
             raises--;
             await page.getByRole("button", { name: /^\+(5|10)$/ }).tap();
