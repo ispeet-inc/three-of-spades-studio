@@ -6,7 +6,9 @@ import globals from "globals";
 import tseslint from "typescript-eslint";
 
 export default tseslint.config(
-  { ignores: ["dist", ".claude/worktrees"] },
+  {
+    ignores: ["dist", ".claude/worktrees", "playwright-report", "test-results"],
+  },
   {
     extends: [js.configs.recommended, ...tseslint.configs.recommended],
     files: ["**/*.{ts,tsx}"],
@@ -18,7 +20,11 @@ export default tseslint.config(
         JSX: "readonly",
       },
       parserOptions: {
-        project: ["./tsconfig.app.json", "./tsconfig.node.json"],
+        project: [
+          "./tsconfig.app.json",
+          "./tsconfig.node.json",
+          "./tsconfig.e2e.json",
+        ],
         tsconfigRootDir: import.meta.dirname,
         ecmaFeatures: {
           jsx: true,
