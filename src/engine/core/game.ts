@@ -29,9 +29,12 @@ import {
   isSeed,
 } from "../utils/validation";
 
+// The move is not allowed, and why
 const reject = (reason: Rejection): Result => ({ ok: false, reason });
+// The move is allowed, and this is the game after it
 const accept = (game: Game): Result => ({ ok: true, game });
 
+// Deal a new game. The opener starts with the forced opening bid
 export const createGame = (options: NewGameOptions): Result => {
   if (!isObject(options) || !isSeed(options.seed)) return reject("badSeed");
   const { seed, opener, deck } = options;
@@ -65,15 +68,18 @@ const PHASE_FOR_MOVE: Record<Move["type"], Phase> = {
 
 type MoveOf<T extends Move["type"]> = Extract<Move, { type: T }>;
 
+// Add the bid to the auction
 const bid = (game: Game, { seat, amount }: MoveOf<"bid">): Result => {
   const error = bidError(currentBid(game.auction), amount);
   if (error) return reject(error);
   return accept({ ...game, auction: [...game.auction, { seat, amount }] });
 };
 
+// Take this seat out of the auction
 const pass = (game: Game, { seat }: MoveOf<"pass">): Result =>
   accept({ ...game, auction: [...game.auction, { seat, amount: null }] });
 
+// Set the trump and the teammate card, which the bid winner may not hold
 const chooseTrump = (game: Game, move: MoveOf<"chooseTrump">): Result => {
   const teammateCard = copyCard(move.teammateCard);
   if (game.hands[move.seat].some(card => sameCard(card, teammateCard))) {
@@ -82,6 +88,7 @@ const chooseTrump = (game: Game, move: MoveOf<"chooseTrump">): Result => {
   return accept({ ...game, contract: { trump: move.trump, teammateCard } });
 };
 
+// Move the card from the hand to the table, if it follows suit
 const playCard = (game: Game, move: MoveOf<"playCard">): Result => {
   const { seat } = move;
   const hand = game.hands[seat];
@@ -106,6 +113,7 @@ const playCard = (game: Game, move: MoveOf<"playCard">): Result => {
   });
 };
 
+// Clear a full trick off the table
 const nextTrick = (game: Game): Result =>
   accept({ ...game, table: [], tricks: [...game.tricks, game.table] });
 

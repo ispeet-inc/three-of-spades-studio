@@ -2,6 +2,7 @@ import { SEATS, sortCards } from "../utils/cards";
 import { randomBelow } from "../utils/random";
 import type { Card } from "../types";
 
+// Put the cards in random order
 export const shuffle = (
   cards: Card[],
   rng: number

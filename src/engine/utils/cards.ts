@@ -6,11 +6,14 @@ export const RANKS: readonly Rank[] = [3, 5, 7, 8, 9, 10, 11, 12, 13, 14];
 
 export const TRICKS_PER_GAME = 10;
 
+// The seat to the left, whose turn is next
 export const nextSeat = (seat: Seat): Seat => ((seat + 1) % 4) as Seat;
 
+// All 40 cards, in order
 export const createDeck = (): Card[] =>
   SUITS.flatMap(suit => RANKS.map(rank => ({ suit, rank })));
 
+// What a card is worth to the team that takes it
 export const cardPoints = ({ suit, rank }: Card): number => {
   if (rank >= 10) return 10;
   if (rank === 5) return 5;
@@ -18,6 +21,7 @@ export const cardPoints = ({ suit, rank }: Card): number => {
   return 0;
 };
 
+// Whether two cards have the same suit and rank
 export const sameCard = (a: Card, b: Card): boolean =>
   a.suit === b.suit && a.rank === b.rank;
 

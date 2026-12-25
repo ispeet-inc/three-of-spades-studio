@@ -12,6 +12,7 @@ export const trickWinner = (trick: Play[], trump: Suit): Seat => {
   ).seat;
 };
 
+// The card points in a trick
 export const trickPoints = (trick: Play[]): number =>
   trick.reduce((sum, play) => sum + cardPoints(play.card), 0);
 
