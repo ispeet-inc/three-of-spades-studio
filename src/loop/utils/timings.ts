@@ -1,4 +1,4 @@
-// Milliseconds, the same as the app uses today
+// Milliseconds
 export const TIMINGS = {
   dealing: 2000,
   // Then the loop passes for whoever's turn it is

@@ -1,55 +1,47 @@
-import { Suite } from "@/types/game";
+import type { Suit } from "@/engine";
 
-// Consolidated suite data for better performance and maintainability
-export const SUITE_DATA = {
-  [Suite.Club]: {
-    symbol: "♣",
-    name: "club",
-    label: "Clubs",
-    icon: "♣️",
-    value: Suite.Club,
-    color: "black",
-  },
-  [Suite.Diamond]: {
-    symbol: "♦",
-    name: "diamond",
-    label: "Diamonds",
-    icon: "♦️",
-    value: Suite.Diamond,
-    color: "red",
-  },
-  [Suite.Heart]: {
-    symbol: "♥",
-    name: "heart",
-    label: "Hearts",
-    icon: "♥️",
-    value: Suite.Heart,
-    color: "red",
-  },
-  [Suite.Spade]: {
+// In the order the screen lists them, which is also the order of a sorted hand
+export const SUITE_DATA: Record<
+  Suit,
+  { value: Suit; symbol: string; icon: string; label: string; color: string }
+> = {
+  spades: {
+    value: "spades",
     symbol: "♠",
-    name: "spade",
-    label: "Spades",
     icon: "♠️",
-    value: Suite.Spade,
+    label: "Spades",
     color: "black",
+  },
+  hearts: {
+    value: "hearts",
+    symbol: "♥",
+    icon: "♥️",
+    label: "Hearts",
+    color: "red",
+  },
+  clubs: {
+    value: "clubs",
+    symbol: "♣",
+    icon: "♣️",
+    label: "Clubs",
+    color: "black",
+  },
+  diamonds: {
+    value: "diamonds",
+    symbol: "♦",
+    icon: "♦️",
+    label: "Diamonds",
+    color: "red",
   },
 };
 
 export const SUITES = Object.values(SUITE_DATA);
 
-export const getSuiteName = (suite: Suite): string => {
-  return SUITE_DATA[suite].name;
-};
+// "black" or "red"
+export const getSuiteColor = (suit: Suit): string => SUITE_DATA[suit].color;
 
-export const getSuiteColor = (suite: Suite): string => {
-  return SUITE_DATA[suite].color;
-};
+// The plain suit character
+export const getSuiteSymbol = (suit: Suit): string => SUITE_DATA[suit].symbol;
 
-export const getSuiteSymbol = (suite: Suite): string => {
-  return SUITE_DATA[suite].symbol;
-};
-
-export const getSuiteIcon = (suite: Suite): string => {
-  return SUITE_DATA[suite].icon;
-};
+// The suit as an emoji
+export const getSuiteIcon = (suit: Suit): string => SUITE_DATA[suit].icon;

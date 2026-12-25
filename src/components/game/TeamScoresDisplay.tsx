@@ -1,18 +1,21 @@
 import { cn } from "@/lib/utils";
-import { TeamScores as TeamScoresType } from "@/types/game";
+
+export interface TeamScores {
+  team1: number;
+  team2: number;
+}
 
 interface TeamScoresDisplayProps {
-  scores: TeamScoresType;
-  animateScore: Record<keyof TeamScoresType, boolean>;
-  isTeammateRevealed: boolean;
+  // Null while the teams are secret
+  scores: TeamScores | null;
+  animateScore: Record<keyof TeamScores, boolean>;
 }
 
 export const TeamScoresDisplay = ({
   scores,
   animateScore,
-  isTeammateRevealed,
 }: TeamScoresDisplayProps) => {
-  if (!isTeammateRevealed) {
+  if (!scores) {
     return null;
   }
 

@@ -1,7 +1,7 @@
 # Three of Spades
 
 A card game for 4 players in two teams of two: one person against 3 bots. Built with
-React, TypeScript, Redux Toolkit, redux-saga, Tailwind CSS, shadcn/ui and Vite.
+React, TypeScript, Redux Toolkit, Tailwind CSS, shadcn/ui and Vite.
 
 - Game rules: [docs/rules.md](docs/rules.md)
 - Design: [docs/design.md](docs/design.md)
@@ -15,22 +15,24 @@ npm run dev          # dev server on port 8080
 npm run type-check   # TypeScript check
 npm run lint         # ESLint
 npm test             # tests (vitest run)
+npm run test:e2e     # plays a full series in Chromium (Playwright), not part of check
 npm run build        # production build
 npm run check        # all of the above, as CI runs it: run it before every push
 ```
 
 ## Code facts
 
-- All game state is in one Redux slice: `src/store/gameSlice.ts`.
-- `src/store/gameSaga.ts` holds the trick display and bidding timers.
-- `src/store/sagas/` holds the game flow, bot decisions and stats.
-- Bot turns are started by effects in `src/pages/GameRedux.tsx`.
-- Change the stage with `gameStageTransition`, which checks the move against
-  `src/store/gameStages.ts`. `setStage` does not check it.
-- The human is player index 3 (`FIRST_PLAYER_ID`), shown at the bottom.
+- The rules are in `src/engine/`, the bots in `src/bots/` and the game loop, which
+  runs the timers and pauses, in `src/loop/`.
+- `src/session/` starts and stops the loop, saves statistics and serves observers.
+- Redux only holds the view on screen: `src/store/viewSlice.ts`. What the screen
+  shows is worked out in `src/store/selectors.ts`.
+- Screens get one seat's view, never the whole game or series.
+- The human is seat 3 (`HUMAN_SEAT`), shown at the bottom.
 - Observer mode: open `/:viewerIndex` (0 to 2) in a second tab of the same browser.
 - localStorage keys:
-  - `threeOfSpadesGameState`: the game, written by the player tab for observers
+  - `threeOfSpadesView-0` to `-2`: what each seat sees, written by the player tab
+    for observers
   - `three-of-spades-stats`: statistics
   - `threeOfSpades_playerName`: the player's name
 

@@ -4,8 +4,7 @@ import {
   DialogDescription,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Card, Suite } from "@/types/game";
-import { getTeammateOptions } from "@/utils/gameUtils";
+import type { Card, Suit } from "@/engine";
 import { SUITES } from "@/utils/suiteUtils";
 import { useState } from "react";
 import { HandPreview } from "./HandPreview";
@@ -14,17 +13,20 @@ import { PlayingCard } from "./PlayingCard";
 interface TrumpSelectionModalProps {
   isOpen: boolean;
   playerHand: Card[];
-  onTrumpSelection: (trumpSuite: Suite, teammateCard: Card) => void;
+  // Every card that may be chosen for the teammate
+  teammateOptions: Card[];
+  onTrumpSelection: (trumpSuite: Suit, teammateCard: Card) => void;
 }
 
 export const TrumpSelectionModal = ({
   isOpen,
   playerHand,
+  teammateOptions,
   onTrumpSelection,
 }: TrumpSelectionModalProps) => {
-  const [trumpSuite, setTrumpSuite] = useState<Suite | null>(null);
+  const [trumpSuite, setTrumpSuite] = useState<Suit | null>(null);
   const [teammateCard, setTeammateCard] = useState<Card | null>(null);
-  const [teammateSuiteTab, setTeammateSuiteTab] = useState<number>(0);
+  const [teammateSuiteTab, setTeammateSuiteTab] = useState<Suit>("spades");
   const [error, setError] = useState<string>("");
 
   const validate = () => {
@@ -43,13 +45,13 @@ export const TrumpSelectionModal = ({
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (validate() && trumpSuite !== null && teammateCard !== null) {
-      console.log("TrumpSelectionModal - trump chosen:  ", trumpSuite);
-      console.log("TrumpSelectionModal - teammate chosen: ", teammateCard);
       onTrumpSelection(trumpSuite, teammateCard);
     }
   };
 
-  const teammateOptions = getTeammateOptions(playerHand, teammateSuiteTab);
+  const suiteOptions = teammateOptions.filter(
+    card => card.suit === teammateSuiteTab
+  );
 
   if (!isOpen) return null;
 
@@ -132,14 +134,14 @@ export const TrumpSelectionModal = ({
               {/* Teammate Cards Display - Elegant Layout */}
               <div className="bg-casino-black/20 rounded-xl p-4 border border-gold/20">
                 <div className="flex gap-1 justify-center flex-wrap">
-                  {teammateOptions.map(card => {
+                  {suiteOptions.map(card => {
                     const isSelected =
                       teammateCard &&
-                      card.suite === teammateCard.suite &&
-                      card.number === teammateCard.number;
+                      card.suit === teammateCard.suit &&
+                      card.rank === teammateCard.rank;
                     return (
                       <div
-                        key={`${card.suite}-${card.number}`}
+                        key={`${card.suit}-${card.rank}`}
                         className={`
                           transform transition-all duration-200 cursor-pointer
                           ${isSelected ? "scale-110 z-10" : "hover:scale-105"}

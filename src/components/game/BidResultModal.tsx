@@ -5,25 +5,31 @@ import {
   DialogDescription,
   DialogTitle,
 } from "@/components/ui/dialog";
+import type { Card, Suit } from "@/engine";
 import { cn } from "@/lib/utils";
+import { rankLabel } from "@/utils/cardUtils";
 import { Crown, Gamepad2, Trophy } from "lucide-react";
 import React, { useEffect, useState } from "react";
-import { GameConfig } from "../../types/game";
 import { getSuiteColor, getSuiteIcon } from "../../utils/suiteUtils";
 import { Badge } from "../ui/badge";
 import { ModalHeader } from "../ui/ModalHeader";
 
 interface BidResultModalProps {
   isOpen: boolean;
-  gameConfig: GameConfig | null;
-  playerNames: Record<number, string>;
+  contract: {
+    bidAmount: number;
+    bidWinner: number;
+    trump: Suit;
+    teammateCard: Card;
+  };
+  playerNames: string[];
   onClose: () => void;
   isObserver?: boolean;
 }
 
 export const BidResultModal: React.FC<BidResultModalProps> = ({
   isOpen,
-  gameConfig,
+  contract,
   playerNames,
   onClose,
   isObserver = false,
@@ -40,9 +46,9 @@ export const BidResultModal: React.FC<BidResultModalProps> = ({
     }
   }, [isOpen]);
 
-  if (!isOpen || !gameConfig) return null;
+  if (!isOpen) return null;
 
-  const { bidAmount, bidWinner, trumpSuite, teammateCard } = gameConfig;
+  const { bidAmount, bidWinner, trump, teammateCard } = contract;
 
   // Helper function for animation classes
   const getAnimationClasses = (delay = 0) =>
@@ -103,15 +109,15 @@ export const BidResultModal: React.FC<BidResultModalProps> = ({
             <ConfigCard title="Trump Suite">
               <Badge
                 variant="outline"
-                className={`bg-white text-${getSuiteColor(trumpSuite)} text-sm font-bold border px-3 py-1`}
+                className={`bg-white text-${getSuiteColor(trump)} text-sm font-bold border px-3 py-1`}
               >
-                {getSuiteIcon(trumpSuite)}
+                {getSuiteIcon(trump)}
               </Badge>
             </ConfigCard>
 
             <ConfigCard title="Teammate Card">
               <Badge className="bg-white text-casino-black font-bold text-sm px-3 py-1">
-                {teammateCard.id} {getSuiteIcon(teammateCard.suite)}
+                {rankLabel(teammateCard.rank)} {getSuiteIcon(teammateCard.suit)}
               </Badge>
             </ConfigCard>
           </div>

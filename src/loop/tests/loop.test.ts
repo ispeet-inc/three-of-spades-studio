@@ -15,10 +15,6 @@ import {
   suitHands,
   unwrapSeries,
 } from "../../engine/tests/testHelpers";
-import {
-  BID_TIMER_DURATION,
-  TIMINGS as APP_TIMINGS,
-} from "../../utils/constants";
 import { createLoop, TIMINGS } from "..";
 import type { Loop, LoopOptions, Player, Problem, Step } from "../types";
 import { fakeClock } from "./fakeClock";
@@ -113,20 +109,6 @@ describe("a series of bots", () => {
     expect(waits.filter(wait => wait.startsWith("trickShown"))).toHaveLength(
       10
     );
-  });
-
-  it("uses the timings of the app", () => {
-    expect(TIMINGS).toMatchObject({
-      bidTimer: BID_TIMER_DURATION * APP_TIMINGS.biddingTimerStepMs,
-      botBid: APP_TIMINGS.botBidThinkMs,
-      botTrump: APP_TIMINGS.botTrumpThinkMs,
-      botPlay: APP_TIMINGS.botPlayDelayMs,
-      auctionWon: APP_TIMINGS.biddingResultDelayMs,
-      trickShown: APP_TIMINGS.trickDisplayMs,
-      trickCollected:
-        APP_TIMINGS.collectionAnimationMs + APP_TIMINGS.collectionBufferMs,
-      gameSummary: APP_TIMINGS.nextGameAutoStartMs,
-    });
   });
 });
 

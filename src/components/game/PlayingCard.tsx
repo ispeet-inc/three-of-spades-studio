@@ -1,6 +1,7 @@
 import { cn } from "@/lib/utils";
-import { Card } from "@/types/game";
+import type { Card } from "@/engine";
 import { cardDescriptions } from "@/utils/accessibility";
+import { rankLabel } from "@/utils/cardUtils";
 import { useFeedback } from "@/utils/feedbackSystem";
 import { getSuiteColor, getSuiteSymbol } from "@/utils/suiteUtils";
 import { useRef } from "react";
@@ -34,12 +35,12 @@ export const PlayingCard = ({
   const { trigger } = useFeedback();
 
   const cardDescription = cardDescriptions.getFullDescription(
-    card.number,
-    card.suite
+    card.rank,
+    card.suit
   );
-  const suitIcon = getSuiteSymbol(card.suite);
-  const suitColor = getSuiteColor(card.suite);
-  const displayNumber = card.id;
+  const suitIcon = getSuiteSymbol(card.suit);
+  const suitColor = getSuiteColor(card.suit);
+  const displayNumber = rankLabel(card.rank);
 
   // Animation classes based on dealing position
   const getDealAnimation = () => {

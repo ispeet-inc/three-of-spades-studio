@@ -8,14 +8,15 @@ import {
 import { cn } from "@/lib/utils";
 import { Gamepad2, Home, Trophy } from "lucide-react";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { SeriesProgress } from "../../types/game";
 import { ModalHeader } from "../ui/ModalHeader";
 import { DualProgressBar } from "../ui/ProgressBar";
 import { ProgressBarContainer } from "../ui/ProgressBarContainer";
 
 interface SeriesSummaryModalProps {
-  seriesProgress: SeriesProgress;
-  playerNames: Record<number, string>;
+  // Scores of the series and of the last game, indexed by seat
+  seriesScores: number[];
+  lastGameScores: number[];
+  playerNames: string[];
   viewerId: number;
   isOpen: boolean;
   onNewSeries: () => void;
@@ -23,7 +24,8 @@ interface SeriesSummaryModalProps {
 }
 
 export const SeriesSummaryModal: React.FC<SeriesSummaryModalProps> = ({
-  seriesProgress,
+  seriesScores,
+  lastGameScores,
   playerNames,
   viewerId,
   isOpen,
@@ -35,23 +37,14 @@ export const SeriesSummaryModal: React.FC<SeriesSummaryModalProps> = ({
   const [winnerVisible, setWinnerVisible] = useState(false);
   const [buttonsVisible, setButtonsVisible] = useState(false);
 
-  const { seriesScores, totalGames, gameScores } = seriesProgress;
-
   // Memoized calculations
   const maxTotalScore = useMemo(
-    () => Math.max(...Object.values(seriesScores)),
+    () => Math.max(...seriesScores),
     [seriesScores]
   );
 
-  // Calculate last game scores and changes
-  const lastGameScores = useMemo(() => {
-    if (totalGames === 0) return {};
-    const lastGame = totalGames; // Games are numbered 1, 2, 3, 4...
-    return gameScores[lastGame] || {};
-  }, [gameScores, totalGames]);
-
   const maxLastGameScore = useMemo(
-    () => Math.max(...Object.values(lastGameScores), 0),
+    () => Math.max(...lastGameScores, 0),
     [lastGameScores]
   );
 

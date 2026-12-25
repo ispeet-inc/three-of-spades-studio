@@ -34,7 +34,9 @@ const loopImports = (up, own) => ({
 });
 
 export default tseslint.config(
-  { ignores: ["dist", ".claude/worktrees"] },
+  {
+    ignores: ["dist", ".claude/worktrees", "playwright-report", "test-results"],
+  },
   {
     extends: [js.configs.recommended, ...tseslint.configs.recommended],
     files: ["**/*.{ts,tsx}"],
@@ -46,7 +48,11 @@ export default tseslint.config(
         JSX: "readonly",
       },
       parserOptions: {
-        project: ["./tsconfig.app.json", "./tsconfig.node.json"],
+        project: [
+          "./tsconfig.app.json",
+          "./tsconfig.node.json",
+          "./tsconfig.e2e.json",
+        ],
         tsconfigRootDir: import.meta.dirname,
         ecmaFeatures: {
           jsx: true,
@@ -121,11 +127,9 @@ export default tseslint.config(
       ],
     },
   },
-  // Engine tests may import the test runner too. The parity test also plays the
-  // old reducer, and goes away with it
+  // Engine tests may import the test runner too
   {
     files: ["src/engine/tests/*.test.ts"],
-    ignores: ["src/engine/tests/parity.test.ts"],
     rules: {
       "no-restricted-imports": [
         "error",
@@ -140,9 +144,23 @@ export default tseslint.config(
       ],
     },
   },
+  // A screen is given one seat's view, never the whole game
   {
-    files: ["src/engine/tests/parity.test.ts"],
-    rules: { "no-restricted-imports": "off" },
+    files: ["src/{components,hooks,pages,store}/**/*.{ts,tsx}"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          paths: [
+            {
+              name: "@/engine",
+              importNames: ["Game", "Series", "createGame", "createSeries"],
+              message: "A screen gets a PlayerView, never the whole game.",
+            },
+          ],
+        },
+      ],
+    },
   },
   // A bot knows only what its view tells it
   {

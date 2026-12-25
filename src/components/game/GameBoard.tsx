@@ -1,29 +1,23 @@
 import { useAppSelector } from "@/hooks/useAppSelector";
+import type { Card } from "@/engine";
 import { cn } from "@/lib/utils";
-import { GameStages } from "@/store/gameStages";
 import {
-  selectBidTimer,
-  selectCanPlayerBid,
-  selectCurrentBid,
-  selectCurrentBidder,
+  selectBidding,
+  selectBidAmounts,
+  selectCanBid,
+  selectContract,
   selectIsSeries,
-  selectIsTeammateRevealed,
-  selectSeriesProgress,
+  selectNames,
+  selectPlayableCards,
+  selectSeats,
+  selectTeamScores,
+  selectView,
 } from "@/store/selectors";
-import {
-  Card,
-  GameConfig,
-  GameProgress,
-  PlayerDisplayData,
-  PlayerState,
-  TableState,
-  TeamScores,
-} from "@/types/game";
 import {
   announceToScreenReader,
   gameStateAnnouncements,
 } from "@/utils/accessibility";
-import { FIRST_PLAYER_ID } from "@/utils/constants";
+import { HUMAN_SEAT } from "@/utils/constants";
 import { getPlayerPositions } from "@/utils/positionUtils";
 import { BarChart3 } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -32,14 +26,9 @@ import { BiddingControls } from "./BiddingControls";
 import { CenterTable } from "./CenterTable";
 import { GameInfo } from "./GameInfo";
 import { PlayerArea } from "./PlayerArea";
-import { TeamScoresDisplay } from "./TeamScoresDisplay";
+import { TeamScoresDisplay, type TeamScores } from "./TeamScoresDisplay";
 
 interface GameBoardProps {
-  playersDisplayData: PlayerDisplayData[];
-  tableState: TableState;
-  playerState: PlayerState;
-  gameConfig: GameConfig | null;
-  gameProgress: GameProgress;
   onCardPlay: (card: Card) => void;
   onSettingsClick: () => void;
   isDealing?: boolean;
@@ -52,23 +41,27 @@ interface GameBoardProps {
 }
 
 export const GameBoard = ({
-  playersDisplayData,
-  tableState,
-  playerState,
-  gameConfig,
-  gameProgress,
   onCardPlay,
   onSettingsClick,
   isDealing = false,
   botCardsHidden = false,
   isObserver = false,
-  viewerIndex = 3,
+  viewerIndex = HUMAN_SEAT,
   onBid,
   onPass,
 }: GameBoardProps) => {
-  const [lastScores, setLastScores] = useState<TeamScores>(
-    gameProgress.scores ?? { team1: 0, team2: 0 }
-  );
+  const seats = useAppSelector(selectSeats);
+  const names = useAppSelector(selectNames);
+  const contract = useAppSelector(selectContract);
+  const bidding = useAppSelector(selectBidding);
+  const canBid = useAppSelector(selectCanBid);
+  const bidAmounts = useAppSelector(selectBidAmounts);
+  const playableCards = useAppSelector(selectPlayableCards);
+  const teamScores = useAppSelector(selectTeamScores);
+  const isSeries = useAppSelector(selectIsSeries);
+  const view = useAppSelector(selectView);
+
+  const [lastScores, setLastScores] = useState<TeamScores | null>(teamScores);
   const [animateScore, setAnimateScore] = useState<
     Record<keyof TeamScores, boolean>
   >({
@@ -77,45 +70,38 @@ export const GameBoard = ({
   });
   const [showScoreboard, setShowScoreboard] = useState(false);
 
-  // NEW: Get bidding state from store
-  const currentBid = useAppSelector(selectCurrentBid);
-  const currentBidder = useAppSelector(selectCurrentBidder);
-  const bidTimer = useAppSelector(selectBidTimer);
-  const canPlayerBid = useAppSelector(selectCanPlayerBid);
-  const seriesProgress = useAppSelector(selectSeriesProgress);
-  const isSeries = useAppSelector(selectIsSeries);
-  const isTeammateRevealed = useAppSelector(selectIsTeammateRevealed);
-
   // Score animation effect
   useEffect(() => {
-    if (lastScores.team1 !== gameProgress.scores.team1) {
-      setAnimateScore(prev => ({ ...prev, team1: true }));
-      announceToScreenReader(
-        `Team 1 scores updated: ${gameProgress.scores.team1} points`
-      );
-      setTimeout(
-        () => setAnimateScore(prev => ({ ...prev, team1: false })),
-        500
-      );
+    if (lastScores && teamScores) {
+      if (lastScores.team1 !== teamScores.team1) {
+        setAnimateScore(prev => ({ ...prev, team1: true }));
+        announceToScreenReader(
+          `Team 1 scores updated: ${teamScores.team1} points`
+        );
+        setTimeout(
+          () => setAnimateScore(prev => ({ ...prev, team1: false })),
+          500
+        );
+      }
+      if (lastScores.team2 !== teamScores.team2) {
+        setAnimateScore(prev => ({ ...prev, team2: true }));
+        announceToScreenReader(
+          `Team 2 scores updated: ${teamScores.team2} points`
+        );
+        setTimeout(
+          () => setAnimateScore(prev => ({ ...prev, team2: false })),
+          500
+        );
+      }
     }
-    if (lastScores.team2 !== gameProgress.scores.team2) {
-      setAnimateScore(prev => ({ ...prev, team2: true }));
-      announceToScreenReader(
-        `Team 2 scores updated: ${gameProgress.scores.team2} points`
-      );
-      setTimeout(
-        () => setAnimateScore(prev => ({ ...prev, team2: false })),
-        500
-      );
-    }
-    setLastScores(gameProgress.scores);
-  }, [gameProgress.scores, lastScores]);
+    setLastScores(teamScores);
+  }, [teamScores, lastScores]);
 
   // Announce current player turn
   useEffect(() => {
-    const currentPlayer = playersDisplayData.find(p => p.isCurrentPlayer);
+    const currentPlayer = seats.find(p => p.isCurrentPlayer);
     if (currentPlayer) {
-      if (currentPlayer.id === `player-${FIRST_PLAYER_ID}`) {
+      if (currentPlayer.seat === HUMAN_SEAT) {
         announceToScreenReader(gameStateAnnouncements.yourTurn);
       } else {
         announceToScreenReader(
@@ -123,7 +109,7 @@ export const GameBoard = ({
         );
       }
     }
-  }, [playersDisplayData]);
+  }, [seats]);
 
   return (
     <main
@@ -142,10 +128,11 @@ export const GameBoard = ({
       <header className="absolute top-6 left-6 right-6 flex justify-between items-center z-20">
           {/* Game Info */}
           <GameInfo
-            gameConfig={gameConfig}
+            contract={contract}
             isSeries={isSeries}
-            seriesProgress={seriesProgress}
-            playerNames={playerState.playerNames}
+            gameNumber={view.gameNumber}
+            totalGames={view.length}
+            startingPlayerName={names[view.game.opener]}
           />
 
           {/* Settings */}
@@ -165,7 +152,7 @@ export const GameBoard = ({
         <div className="absolute top-32 right-6 bg-blue-500/40 backdrop-blur-sm border border-blue-400/40 rounded-md px-4 py-2 z-20">
           <div className="text-sm text-blue-300 font-medium">
             👁️{" "}
-            {playersDisplayData[viewerIndex]?.name || `Player ${viewerIndex}`}
+            {seats[viewerIndex]?.name || `Player ${viewerIndex}`}
           </div>
         </div>
       )}
@@ -178,7 +165,7 @@ export const GameBoard = ({
         aria-label="Game controls and scores"
       >
         {/* Series Scoreboard Toggle */}
-        {isSeries && seriesProgress && seriesProgress.totalGames > 1 && (
+        {isSeries && (
           <button
             onClick={() => setShowScoreboard(!showScoreboard)}
             className={cn(
@@ -201,18 +188,19 @@ export const GameBoard = ({
 
         {/* Team Scores */}
         <TeamScoresDisplay
-          scores={gameProgress.scores}
+          scores={teamScores}
           animateScore={animateScore}
-          isTeammateRevealed={isTeammateRevealed}
         />
       </section>
 
       {/* Series Scoreboard - Floating overlay */}
-      {showScoreboard && isSeries && seriesProgress && (
+      {showScoreboard && isSeries && (
         <div className="absolute top-24 right-6 z-30">
           <CollapsibleScoreboard
-            seriesProgress={seriesProgress}
-            playerNames={playerState.playerNames}
+            seriesScores={view.totals}
+            gameNumber={view.gameNumber}
+            totalGames={view.length}
+            playerNames={names}
           />
         </div>
       )}
@@ -224,16 +212,9 @@ export const GameBoard = ({
       >
         {/* Center Table Area */}
         <CenterTable
-          currentTrick={tableState.tableCards}
-          winner={
-            tableState.trickWinner !== null
-              ? playersDisplayData[tableState.trickWinner.player]?.name
-              : undefined
-          }
-          trickWinner={tableState.trickWinner?.player ?? null}
-          playerNames={playerState.playerNames}
+          playerNames={names}
           viewerIndex={viewerIndex}
-          gameStage={gameProgress.stage}
+          bidUntil={view.until}
         />
 
         {/* Player Areas */}
@@ -241,15 +222,14 @@ export const GameBoard = ({
           ({ playerIndex, position, playerAreaClassName }) => (
             <div key={position} className={playerAreaClassName}>
               <PlayerArea
-                player={playersDisplayData[playerIndex]}
-                runningSuite={tableState.runningSuite}
+                player={seats[playerIndex]}
+                playableCards={playableCards}
                 position={position}
                 onCardPlay={onCardPlay}
                 isDealing={isDealing}
                 botCardsHidden={botCardsHidden}
                 isObserver={isObserver}
                 viewerIndex={viewerIndex}
-                isTeammateRevealed={isTeammateRevealed}
               />
             </div>
           )
@@ -257,18 +237,16 @@ export const GameBoard = ({
       </section>
 
       {/* NEW: Bidding Controls - positioned in bottom-right during bidding */}
-      {gameProgress.stage === GameStages.BIDDING &&
-        onBid &&
-        onPass &&
-        currentBid !== null && (
-          <BiddingControls
-            currentBid={currentBid as number}
-            canBid={canPlayerBid}
-            onBid={onBid}
-            onPass={onPass}
-            isObserver={isObserver}
-          />
-        )}
+      {bidding && onBid && onPass && (
+        <BiddingControls
+          currentBid={bidding.currentBid}
+          canBid={canBid}
+          bidAmounts={bidAmounts}
+          onBid={onBid}
+          onPass={onPass}
+          isObserver={isObserver}
+        />
+      )}
     </main>
   );
 };
