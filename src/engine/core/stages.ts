@@ -4,6 +4,7 @@ import { bidWinner, nextBidder } from "./bidding";
 import { trickWinner } from "./tricks";
 import type { Game, Phase, Seat } from "../types";
 
+// What the game is waiting for
 export const phaseOf = (game: Game): Phase => {
   if (!game.contract) {
     return bidWinner(game.auction) === null ? "bidding" : "choosingTrump";

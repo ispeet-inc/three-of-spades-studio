@@ -134,6 +134,10 @@ describe("bidding", () => {
     const game = newGame();
     expect(reason(applyMove(game, bid(1, 172)))).toBe("bidStep");
     expect(reason(applyMove(game, bid(1, 215)))).toBe("bidStep");
+    const at195 = move(game, bid(1, 195));
+    expect(reason(applyMove(at195, bid(2, 205)))).toBe("bidStep");
+    expect(currentBid(move(at195, bid(2, 200)).auction)).toBe(200);
+    expect(currentBid(move(at195, bid(2, 210)).auction)).toBe(210);
     const amounts = legalMoves(game, 1).flatMap(m =>
       m.type === "bid" ? [m.amount] : []
     );
