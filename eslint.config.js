@@ -92,5 +92,38 @@ export default tseslint.config(
         },
       ],
     },
+  },
+  // A bot knows only what its view tells it
+  {
+    files: ["src/bots/**/*.ts"],
+    ignores: ["src/bots/**/*.test.ts"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          paths: [
+            {
+              name: "../engine",
+              importNames: ["Game", "Series"],
+              message: "A bot gets a PlayerView, never the whole game.",
+            },
+          ],
+          patterns: [
+            {
+              regex: "^(?!\\./|\\.\\./engine$)",
+              message: "src/bots may only import itself and src/engine.",
+            },
+          ],
+        },
+      ],
+      "no-restricted-properties": [
+        "error",
+        {
+          object: "Math",
+          property: "random",
+          message: "Use the random state the bot is given.",
+        },
+      ],
+    },
   }
 );
