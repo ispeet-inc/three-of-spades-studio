@@ -16,7 +16,7 @@
     "preview": "vite preview",
     "test": "vitest run --exclude '**/.claude/**'",
     "test:e2e": "tsc -p tsconfig.e2e.json && playwright test",
-    "check": "npm run type-check && npm run lint -- --max-warnings 70 && npm test && npm run build",
+    "check": "npm run type-check && npm run lint -- --max-warnings 8 && npm test && npm run build",
     "type-check": "npx tsc --project tsconfig.app.json --noEmit"
   },
   "dependencies": {
@@ -35,7 +35,6 @@
     "react-dom": "^18.3.1",
     "react-redux": "^9.2.0",
     "react-router-dom": "^6.30.6",
-    "redux-saga": "^1.3.0",
     "sonner": "^1.5.0",
     "tailwind-merge": "^2.5.2",
     "tailwindcss-animate": "^1.0.7"

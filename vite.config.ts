@@ -39,7 +39,7 @@ export default defineConfig(({ mode }) => ({
         manualChunks: {
           vendor: ["react", "react-dom"],
           ui: ["@radix-ui/react-dialog"],
-          redux: ["@reduxjs/toolkit", "react-redux", "redux-saga"],
+          redux: ["@reduxjs/toolkit", "react-redux"],
         },
       },
     },

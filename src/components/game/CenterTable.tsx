@@ -1,33 +1,25 @@
+import { cardPoints } from "@/engine";
 import { useAppSelector } from "@/hooks/useAppSelector";
-import { GameStages } from "@/store/gameStages";
-import {
-  selectBiddingStateRaw,
-  selectBidTimer,
-  selectCollectionWinner,
-  selectCurrentBid,
-  selectCurrentBidder,
-  selectIsCollectingCards,
-  selectShowCardsPhase,
-} from "@/store/selectors";
-import { TableCard } from "@/types/game";
-import { BID_TIMER_DURATION, NUM_PLAYERS, TIMINGS } from "@/utils/constants";
+import { useSecondsLeft } from "@/hooks/useSecondsLeft";
+import { TIMINGS } from "@/loop";
+import { selectBidding, selectTrick } from "@/store/selectors";
+import { ANIMATION } from "@/utils/constants";
 import { getPlayerPosition } from "@/utils/positionUtils";
 import { useEffect, useMemo, useState } from "react";
 import { PlayingCard } from "./PlayingCard";
 
+const BID_SECONDS = TIMINGS.bidTimer / 1000;
+
 interface CenterTableProps {
-  currentTrick: TableCard[];
-  winner?: string;
-  trickWinner?: number | null;
-  playerNames?: Record<number, string>;
+  playerNames: string[];
   viewerIndex?: number; // NEW: For dynamic positioning
-  gameStage?: string; // NEW: For conditional rendering
+  // When the bid timer runs out
+  bidUntil: number | null;
 }
 
 // Internal BiddingDisplay component - Matching BiddingIntegrationMockup.tsx design
 const BiddingDisplay = ({
   currentBid,
-  currentBidder,
   bidTimer,
   bidHistory,
   passedPlayers,
@@ -35,17 +27,16 @@ const BiddingDisplay = ({
   viewerIndex,
   bidWinner,
 }: {
-  currentBid: number | null;
-  currentBidder: number;
+  currentBid: number;
   bidTimer: number;
   bidHistory: Record<number, number>;
   passedPlayers: number[];
-  playerNames: Record<number, string>;
+  playerNames: string[];
   viewerIndex: number;
   bidWinner: number | null;
 }) => {
   // Get player names for display
-  const getPlayerName = (playerIndex: number, names: Record<number, string>) =>
+  const getPlayerName = (playerIndex: number, names: string[]) =>
     names[playerIndex] || `Player ${playerIndex}`;
 
   // Check if a player has passed (not in bid history)
@@ -70,7 +61,7 @@ const BiddingDisplay = ({
   // Create player data map for rendering - memoized to prevent unnecessary re-renders
   const players = useMemo(
     () =>
-      Array.from({ length: NUM_PLAYERS }, (_, i) => i).map(playerIndex => ({
+      Array.from({ length: 4 }, (_, i) => i).map(playerIndex => ({
         playerIndex,
         hasPassed: hasPlayerPassed(playerIndex, passedPlayers),
         bid: getPlayerBid(playerIndex, bidHistory),
@@ -135,7 +126,7 @@ const BiddingDisplay = ({
                 <div
                   className="absolute inset-0 rounded-full border-4 border-transparent border-t-gold animate-spin-slow"
                   style={{
-                    transform: `rotate(${((BID_TIMER_DURATION - bidTimer) / BID_TIMER_DURATION) * 360}deg)`,
+                    transform: `rotate(${((BID_SECONDS - bidTimer) / BID_SECONDS) * 360}deg)`,
                   }}
                 />
               </div>
@@ -181,127 +172,103 @@ const BiddingDisplay = ({
 };
 
 export const CenterTable = ({
-  currentTrick,
-  winner,
-  trickWinner = null,
-  playerNames = {},
-  viewerIndex = 3, // NEW: Default to FIRST_PLAYER_ID
-  gameStage,
+  playerNames,
+  viewerIndex = 3, // NEW: Default to the person's seat
+  bidUntil,
 }: CenterTableProps) => {
   const [showPoints, setShowPoints] = useState(false);
 
-  // Use selectors directly instead of props
-  const isCollectingCards = useAppSelector(selectIsCollectingCards);
-  const showCardsPhase = useAppSelector(selectShowCardsPhase);
-  const collectionWinner = useAppSelector(selectCollectionWinner);
-
-  // NEW: Get bidding state from store
-  const biddingState = useAppSelector(selectBiddingStateRaw);
-  const currentBid = useAppSelector(selectCurrentBid);
-  const currentBidder = useAppSelector(selectCurrentBidder);
-  const bidTimer = useAppSelector(selectBidTimer);
-
-  // Check if we're in bidding stage
-  const isBidding = gameStage === GameStages.BIDDING;
+  const trick = useAppSelector(selectTrick);
+  const bidding = useAppSelector(selectBidding);
+  // Only counts while bids are open, not on the result
+  const bidTimer = useSecondsLeft(
+    bidding && bidding.bidWinner === null ? bidUntil : null
+  );
+  const { plays, winner: trickWinner, isCollecting } = trick;
 
   // Memoize the card list rendering to prevent jitter
   const renderedCards = useMemo(() => {
-    if (currentTrick.length === 0) return null;
+    if (plays.length === 0) return null;
 
-    return currentTrick.map(playedCard => {
-      if (!playedCard) return null;
-      const playerIndex = playedCard.player;
-      const isWinningCard = trickWinner === playerIndex;
-
+    return plays.map(({ seat: playerIndex, card }) => {
       const positionInfo = getPlayerPosition(playerIndex, viewerIndex);
-      const animationDelay = `${playerIndex * TIMINGS.dealingStaggerMs}ms`;
+      const animationDelay = `${playerIndex * ANIMATION.dealingStaggerMs}ms`;
       const collectionDelay = `${playerIndex * 50}ms`;
 
       // Determine card styling based on game state
       let cardClassName = `shadow-elevated ${positionInfo.centerTableCardClass}`;
 
-      if (isCollectingCards && collectionWinner !== null) {
+      if (isCollecting && trickWinner !== null) {
         // Collection animation
         const targetTransform = getPlayerPosition(
-          collectionWinner as number,
+          trickWinner,
           viewerIndex
         ).collectionTarget;
         cardClassName += ` transform ${targetTransform} scale-75 opacity-0 transition-all duration-1200`;
-      } else if (showCardsPhase && isWinningCard) {
-        // Highlight winning card during display phase
-        cardClassName += ` ring-2 ring-gold/60 shadow-[0_0_20px_rgba(255,215,0,0.4)] scale-105 transition-all duration-200`;
       } else {
         cardClassName += ` hover:scale-105 transition-transform duration-200`;
       }
 
       return (
         <div
-          key={playedCard.hash}
+          key={`${card.suit}-${card.rank}`}
           className={positionInfo.centerTableContainer}
           style={{
-            animationDelay: isCollectingCards
+            animationDelay: isCollecting
               ? collectionDelay
               : animationDelay,
           }}
         >
-          <PlayingCard card={playedCard} className={cardClassName} />
+          <PlayingCard card={card} className={cardClassName} />
         </div>
       );
     });
-  }, [
-    currentTrick,
-    trickWinner,
-    viewerIndex,
-    isCollectingCards,
-    collectionWinner,
-    showCardsPhase,
-  ]);
+  }, [plays, trickWinner, viewerIndex, isCollecting]);
 
   useEffect(() => {
-    if (isCollectingCards && collectionWinner !== null) {
+    if (isCollecting && trickWinner !== null) {
       // Show points indicator after animation starts
       const timer = setTimeout(
         () => setShowPoints(true),
-        TIMINGS.collectionAnimationMs
+        ANIMATION.collectionAnimationMs
       );
       return () => clearTimeout(timer);
     } else {
       setShowPoints(false);
     }
-  }, [isCollectingCards, collectionWinner]);
+  }, [isCollecting, trickWinner]);
 
   // If in bidding stage, show bidding display
-  if (isBidding) {
+  if (bidding) {
     return (
       <BiddingDisplay
-        currentBid={currentBid}
-        currentBidder={currentBidder}
+        currentBid={bidding.currentBid}
         bidTimer={bidTimer}
-        bidHistory={biddingState.bidHistory}
-        passedPlayers={biddingState.passedPlayers}
+        bidHistory={bidding.bidHistory}
+        passedPlayers={bidding.passedPlayers}
         playerNames={playerNames}
         viewerIndex={viewerIndex}
-        bidWinner={biddingState.bidWinner}
+        bidWinner={bidding.bidWinner}
       />
     );
   }
 
   // Calculate points from current trick
-  const trickPoints = currentTrick.reduce((sum, card) => sum + card.points, 0);
+  const trickPoints = plays.reduce((sum, { card }) => sum + cardPoints(card), 0);
 
   return (
     <div className="relative">
       {/* Winner Announcement */}
-      {(winner || (showCardsPhase && trickWinner !== null)) && (
+      {trickWinner !== null && (
         <div className="absolute -top-16 left-1/2 transform -translate-x-1/2 text-center w-72">
           <div className="text-s text-gold/70 font-medium">
-            {winner || playerNames[trickWinner as number] + " won the trick!"}
+            {playerNames[trickWinner]}
           </div>
         </div>
       )}
 
       {/* Points Indicator during collection */}
-      {showPoints && collectionWinner !== null && trickPoints > 0 && (
+      {showPoints && trickWinner !== null && trickPoints > 0 && (
         <div className="absolute -top-8 left-1/2 transform -translate-x-1/2 text-center">
           <div className="text-xl font-bold text-gold animate-fade-in">
             +{trickPoints} points
@@ -313,7 +280,7 @@ export const CenterTable = ({
       <div
         className="w-80 h-80 rounded-full bg-gradient-to-br from-felt-green-light/30 to-felt-green-dark/60 border-4 border-gold/40 flex items-center justify-center shadow-elevated backdrop-blur-sm"
         role="region"
-        aria-label={`Current trick: ${currentTrick.length} of 4 cards played`}
+        aria-label={`Current trick: ${plays.length} of 4 cards played`}
         aria-live="polite"
       >
         {/* Current Trick Cards - Positioned by Player */}

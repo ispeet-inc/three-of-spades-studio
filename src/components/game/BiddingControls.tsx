@@ -1,15 +1,13 @@
 import { Button } from "@/components/ui/button";
+import { MAX_BID, minimumRaise } from "@/engine";
 import { useToast } from "@/hooks/use-toast";
-import {
-  MAX_BID,
-  MIN_INCREMENT_ABOVE_200,
-  MIN_INCREMENT_BELOW_200,
-} from "@/utils/constants";
 import { useEffect, useState } from "react";
 
 interface BiddingControlsProps {
   currentBid: number;
   canBid: boolean;
+  // The bids the engine would take now
+  bidAmounts: number[];
   onBid: (amount: number) => void;
   onPass: () => void;
   isObserver?: boolean;
@@ -18,6 +16,7 @@ interface BiddingControlsProps {
 export const BiddingControls = ({
   currentBid,
   canBid,
+  bidAmounts,
   onBid,
   onPass,
   isObserver = false,
@@ -26,9 +25,7 @@ export const BiddingControls = ({
   const [customBidAmount, setCustomBidAmount] = useState("");
   const { toast } = useToast();
 
-  // Enhanced bidding logic from BiddingModal
-  const minIncrement =
-    currentBid < 200 ? MIN_INCREMENT_BELOW_200 : MIN_INCREMENT_ABOVE_200;
+  const minIncrement = minimumRaise(currentBid) - currentBid;
   const maxBid = MAX_BID;
 
   // Close the custom bid box once this player can no longer bid
@@ -45,13 +42,7 @@ export const BiddingControls = ({
 
   const handleCustomBid = () => {
     const amount = parseInt(customBidAmount);
-    if (
-      isNaN(amount) ||
-      amount <= currentBid ||
-      amount > maxBid ||
-      (amount <= 200 && amount % MIN_INCREMENT_BELOW_200 !== 0) ||
-      (amount > 200 && amount % MIN_INCREMENT_ABOVE_200 !== 0)
-    ) {
+    if (!bidAmounts.includes(amount)) {
       toast({
         title: "Invalid Bid",
         description:

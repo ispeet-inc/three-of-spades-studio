@@ -1,25 +1,14 @@
 import { configureStore } from "@reduxjs/toolkit";
-import createSagaMiddleware from "redux-saga";
-import gameReducer from "./gameSlice";
-import rootSaga from "./rootSaga";
+import tableReducer from "./viewSlice";
 
-const sagaMiddleware = createSagaMiddleware();
+// A new store, for the app or for a test
+export const createStore = () =>
+  configureStore({
+    reducer: { table: tableReducer },
+    middleware: getDefaultMiddleware => getDefaultMiddleware({ thunk: false }),
+  });
 
-export const store = configureStore({
-  reducer: {
-    game: gameReducer,
-  },
-  middleware: getDefaultMiddleware =>
-    getDefaultMiddleware({
-      thunk: false,
-      serializableCheck: {
-        // All state and actions are now fully serializable
-        // No need to ignore any paths
-      },
-    }).concat(sagaMiddleware),
-});
-
-sagaMiddleware.run(rootSaga);
+export const store = createStore();
 
 export type RootState = ReturnType<typeof store.getState>;
 export type AppDispatch = typeof store.dispatch;

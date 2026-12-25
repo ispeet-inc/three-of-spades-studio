@@ -1,16 +1,14 @@
 import { cn } from "@/lib/utils";
-import { PlayerDisplayData } from "@/types/game";
+import type { SeatDisplay } from "@/store/selectors";
 import { Crown, Star } from "lucide-react";
 
 interface PlayerInfoProps {
-  player: PlayerDisplayData;
-  isTeammateRevealed: boolean;
+  player: SeatDisplay;
   className?: string;
 }
 
 export const PlayerInfo: React.FC<PlayerInfoProps> = ({
   player,
-  isTeammateRevealed,
   className,
 }) => {
   return (
@@ -39,7 +37,7 @@ export const PlayerInfo: React.FC<PlayerInfoProps> = ({
         </div>
 
         <div className="flex flex-col items-center gap-1">
-          {isTeammateRevealed && (
+          {player.team !== null && (
             <div
               className={cn(
                 "px-3 py-1 rounded-full text-xs font-semibold",

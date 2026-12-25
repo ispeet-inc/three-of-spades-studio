@@ -10,8 +10,7 @@ In this app you play against 3 bots, as a single game or a series of 4 games.
 - [Decisions](docs/decisions/README.md)
 - [Guide for contributors and agents](AGENTS.md)
 
-Built with React, TypeScript, Redux Toolkit, redux-saga, Tailwind CSS,
-shadcn/ui and Vite.
+Built with React, TypeScript, Redux Toolkit, Tailwind CSS, shadcn/ui and Vite.
 
 ## Run it locally
 
@@ -46,7 +45,6 @@ Then open <http://localhost:8080>.
 | `/`           | The game                                |
 | `/0` to `/2`  | Watch a game from that seat (see below) |
 | `/3`          | Your own seat, the same as `/`          |
-| `/tester`     | Hand tester, a developer page           |
 | `/palettes`   | Colour palette page                     |
 | `/stats-demo` | Statistics demo page                    |
 

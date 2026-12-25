@@ -1,8 +1,8 @@
-- `startTrick()`
+- `lead()`
 
 // todo
 
-- `pickRunningSuite()`
+- `followSuit()`
 
 ```mermaid
 ---
@@ -10,10 +10,10 @@ config:
   layout: dagre
 ---
 flowchart LR
-    A["Start pickRunningSuite"] --> C{"should teammate reveal themselves?"}
-    C -- Yes --> D["Return teammateCard index"]
-    C -- No --> E{"teammateSureShotWin?"}
-    E -- Yes --> F["Play unwinnable points"]
+    A["Start followSuit"] --> C{"should teammate reveal themselves?"}
+    C -- Yes --> D["Return the teammate card"]
+    C -- No --> E{"partnerWillWin?"}
+    E -- Yes --> F["bestToGiveAway"]
     E -- No --> H{"isTrickCut?"}
     H -- Yes --> I["Play least value card"]
     H -- No --> J["TryAndWin"]
@@ -22,7 +22,7 @@ flowchart LR
 
 Important Util functions:
 
-- TryAndWin: `tryAndWinWithSuite()`
+- TryAndWin: the second half of `followSuit()`
 
 ```mermaid
 ---
@@ -30,9 +30,9 @@ config:
   layout: dagre
 ---
 flowchart LR
-  A[Start tryAndWinWithSuite] --> C[defaultIndex = getLeastValueCardInSuite]
+  A[Start trying to win] --> C[default = leastValuable]
   C --> D{Any winning cards?}
-  D -- No --> E[Return defaultIndex]
+  D -- No --> E[Return default]
   D -- Yes --> F{is last player?}
   F -- Yes --> G[Return lowest winning card]
   F -- No --> H[highestCard = top of winningCards]

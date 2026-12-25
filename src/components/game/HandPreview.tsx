@@ -1,4 +1,4 @@
-import { Card } from "@/types/game";
+import type { Card } from "@/engine";
 import { PlayingCard } from "./PlayingCard";
 
 interface HandPreviewProps {
