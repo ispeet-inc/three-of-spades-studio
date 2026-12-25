@@ -15,6 +15,7 @@ npm run dev          # dev server on port 8080
 npm run type-check   # TypeScript check
 npm run lint         # ESLint
 npm test             # tests (vitest run)
+npm run test:e2e     # plays a full series in Chromium (Playwright), not part of check
 npm run build        # production build
 npm run check        # all of the above, as CI runs it: run it before every push
 ```
