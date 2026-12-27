@@ -1,4 +1,4 @@
-import { nextSeat, SEATS } from "../utils/cards";
+import { NUMBER_OF_PLAYERS, nextSeat, SEATS } from "../utils/cards";
 import { applyMove, createGame } from "./game";
 import { randomBelow } from "../utils/random";
 import { gameResult, cardsInPlayOrder, type GameResult } from "./scoring";
@@ -40,7 +40,7 @@ export const createSeries = (options: NewSeriesOptions): SeriesResult => {
   const { seed, length, deck } = options;
   if (length !== 1 && length !== 4) return reject("badLength");
 
-  const [opener, rng] = randomBelow(seed, SEATS.length);
+  const [opener, rng] = randomBelow(seed, NUMBER_OF_PLAYERS);
   const created = createGame({ seed: rng, opener: opener as Seat, deck });
   if (created.ok === false) return reject(created.reason);
   return accept({ length, earlier: [], game: created.game });

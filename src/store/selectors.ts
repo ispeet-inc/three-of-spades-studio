@@ -3,6 +3,7 @@
  * after selectTable may only be used while there is a table.
  */
 import {
+  NUMBER_OF_PLAYERS,
   bidWinner,
   currentBid,
   trickWinner,
@@ -114,7 +115,7 @@ export const selectTrick = createSelector(selectView, ({ game, step }) => {
   return {
     playedCards,
     winner:
-      playedCards.length === 4 && game.contract
+      playedCards.length === NUMBER_OF_PLAYERS && game.contract
         ? trickWinner(playedCards, game.contract.trump)
         : null,
     isCollecting: step === "trickCollected",

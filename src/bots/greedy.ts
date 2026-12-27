@@ -1,9 +1,9 @@
 import {
+  NUMBER_OF_PLAYERS,
   cardPoints,
   createDeck,
   MAX_BID,
   sameCard,
-  SEATS,
   SUITS,
 } from "../engine";
 import type { Card, Move, PlayerView, Suit } from "../engine";
@@ -142,7 +142,7 @@ const othersHaveTrump = (view: PlayerView, facts: TableFacts) => {
   if (unplayed <= 0) return false;
   const team = [view.seat, partner];
   const without = [...missing[trump]].filter(seat => !team.includes(seat));
-  return without.length < SEATS.length - (partner === null ? 1 : 2);
+  return without.length < NUMBER_OF_PLAYERS - (partner === null ? 1 : 2);
 };
 
 // The card to start a trick with
@@ -190,7 +190,7 @@ const lead = (view: PlayerView, facts: TableFacts): Card => {
 const partnerWillWin = (view: PlayerView, facts: TableFacts) => {
   const { trump, teammateCard, partner, discarded, table } = facts;
   const led = table[0].suit;
-  const isLast = table.length === SEATS.length - 1;
+  const isLast = table.length === NUMBER_OF_PLAYERS - 1;
   const winning = winningPlay(view, trump);
 
   if (winning.seat === partner) {
@@ -216,7 +216,7 @@ const followSuit = (view: PlayerView, facts: TableFacts): Card => {
   const { trump, teammateCard, discarded, table } = facts;
   const led = table[0].suit;
   const seen = [...discarded, ...table];
-  const isLast = table.length === SEATS.length - 1;
+  const isLast = table.length === NUMBER_OF_PLAYERS - 1;
   const held = ofSuit(hand, led);
 
   // Show the team by playing the teammate card
