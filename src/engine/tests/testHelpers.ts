@@ -8,7 +8,7 @@ import type {
   Card,
   Game,
   Move,
-  Play,
+  PlayedCard,
   Rank,
   Result,
   Seat,
@@ -133,8 +133,9 @@ export const finishedGame = (bid: number, taken: number): Game => {
         card: each,
       }));
   });
-  const teammateCard = (tricks.flat().find(play => play.seat === 2) as Play)
-    .card;
+  const teammateCard = (
+    tricks.flat().find(played => played.seat === 2) as PlayedCard
+  ).card;
 
   return {
     opener: 0,

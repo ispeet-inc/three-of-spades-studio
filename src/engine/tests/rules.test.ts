@@ -7,7 +7,7 @@ import { applyMove, createGame, legalMoves } from "../core/game";
 import {
   gameResult,
   isTeammateRevealed,
-  playedCards,
+  cardsInPlayOrder,
   teammateOf,
   teamPoints,
   type GameResult,
@@ -26,7 +26,7 @@ import {
 } from "./testHelpers";
 import { phaseOf, turnOf } from "../core/stages";
 import { trickWinner } from "../core/tricks";
-import type { Game, Play, Seat, Suit } from "../types";
+import type { Game, PlayedCard, Seat, Suit } from "../types";
 
 const bid = (seat: Seat, amount: number) => ({
   type: "bid" as const,
@@ -74,7 +74,7 @@ describe("cards and points", () => {
   it("ranks A highest, then K, Q, J, 10, 9, 8, 7, 5 and 3", () => {
     const order = [14, 13, 12, 11, 10, 9, 8, 7, 5, 3] as const;
     order.slice(1).forEach((lower, i) => {
-      const trick: Play[] = [
+      const trick: PlayedCard[] = [
         { seat: 0, card: card(lower, "clubs") },
         { seat: 1, card: card(order[i], "clubs") },
       ];
@@ -284,7 +284,7 @@ describe("playing", () => {
   });
 
   it("gives the trick to the highest trump", () => {
-    const trick: Play[] = [
+    const trick: PlayedCard[] = [
       { seat: 0, card: card(14, "clubs") },
       { seat: 1, card: card(3, "hearts") },
       { seat: 2, card: card(7, "hearts") },
@@ -294,7 +294,7 @@ describe("playing", () => {
   });
 
   it("gives a trick with no trump to the highest card of the led suit", () => {
-    const trick: Play[] = [
+    const trick: PlayedCard[] = [
       { seat: 0, card: card(7, "clubs") },
       { seat: 1, card: card(14, "diamonds") },
       { seat: 2, card: card(9, "clubs") },
@@ -358,7 +358,7 @@ describe("dealing", () => {
 
   it("only cuts the last game's cards, twice, without shuffling", () => {
     const first = playRandomGame(newGame(5), 5).game;
-    const deck = playedCards(first);
+    const deck = cardsInPlayOrder(first);
     const next = unwrap(createGame({ seed: first.rng, opener: 1, deck }));
     // Two cuts only rotate the deck, so one rotation must give these hands
     const rotations = deck.map((_, i) =>
