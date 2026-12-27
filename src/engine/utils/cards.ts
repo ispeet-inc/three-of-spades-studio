@@ -1,5 +1,6 @@
 import type { Card, Rank, Seat, Suit } from "../types";
 
+export const NUMBER_OF_PLAYERS = 4;
 export const SEATS: readonly Seat[] = [0, 1, 2, 3];
 export const SUITS: readonly Suit[] = ["spades", "hearts", "clubs", "diamonds"];
 export const RANKS: readonly Rank[] = [3, 5, 7, 8, 9, 10, 11, 12, 13, 14];
@@ -7,7 +8,8 @@ export const RANKS: readonly Rank[] = [3, 5, 7, 8, 9, 10, 11, 12, 13, 14];
 export const TRICKS_PER_GAME = 10;
 
 // The seat to the left, whose turn is next
-export const nextSeat = (seat: Seat): Seat => ((seat + 1) % 4) as Seat;
+export const nextSeat = (seat: Seat): Seat =>
+  ((seat + 1) % NUMBER_OF_PLAYERS) as Seat;
 
 // All 40 cards, in order
 export const createDeck = (): Card[] =>

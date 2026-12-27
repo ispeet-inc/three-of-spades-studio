@@ -1,5 +1,5 @@
 // Where the game is now. It is worked out from what has happened, never stored
-import { nextSeat, TRICKS_PER_GAME } from "../utils/cards";
+import { NUMBER_OF_PLAYERS, nextSeat, TRICKS_PER_GAME } from "../utils/cards";
 import { bidWinner, nextBidder } from "./bidding";
 import { trickWinner } from "./tricks";
 import type { Game, Phase, Seat } from "../types";
@@ -10,7 +10,7 @@ export const phaseOf = (game: Game): Phase => {
     return bidWinner(game.auction) === null ? "bidding" : "choosingTrump";
   }
   if (game.tricks.length === TRICKS_PER_GAME) return "gameOver";
-  return game.table.length === 4 ? "trickDone" : "playing";
+  return game.table.length === NUMBER_OF_PLAYERS ? "trickDone" : "playing";
 };
 
 // The seat that has to act, or null when no particular seat does

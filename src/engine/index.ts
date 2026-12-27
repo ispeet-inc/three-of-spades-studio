@@ -13,7 +13,14 @@
 // utils/  cards, seeded random numbers and input checks
 // tests/  tests and their helpers
 export { bidWinner, currentBid, MAX_BID, OPENING_BID } from "./core/bidding";
-export { cardPoints, createDeck, sameCard, SEATS, SUITS } from "./utils/cards";
+export {
+  cardPoints,
+  createDeck,
+  NUMBER_OF_PLAYERS,
+  sameCard,
+  SEATS,
+  SUITS,
+} from "./utils/cards";
 export { applyMove, createGame, legalMoves } from "./core/game";
 export {
   gameResult,

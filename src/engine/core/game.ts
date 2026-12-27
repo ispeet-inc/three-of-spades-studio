@@ -7,7 +7,13 @@ import {
   minimumRaise,
   OPENING_BID,
 } from "./bidding";
-import { createDeck, sameCard, SUITS, TRICKS_PER_GAME } from "../utils/cards";
+import {
+  NUMBER_OF_PLAYERS,
+  createDeck,
+  sameCard,
+  SUITS,
+  TRICKS_PER_GAME,
+} from "../utils/cards";
 import { cut, deal, shuffle } from "./deal";
 import { phaseOf, turnOf } from "./stages";
 import { playableCards } from "./tricks";
@@ -104,7 +110,8 @@ const playCard = (game: Game, move: MoveOf<"playCard">): Result => {
   );
   // The last trick has no "next trick" move: the game is simply over
   const isLastCard =
-    table.length === 4 && game.tricks.length === TRICKS_PER_GAME - 1;
+    table.length === NUMBER_OF_PLAYERS &&
+    game.tricks.length === TRICKS_PER_GAME - 1;
   return accept({
     ...game,
     hands,
