@@ -47,9 +47,9 @@ export const tableFacts = (view: PlayerView): TableFacts => {
     diamonds: new Set(),
   };
   for (const trick of [...tricks, table]) {
-    for (const play of trick) {
+    for (const played of trick) {
       const led = trick[0].card.suit;
-      if (play.card.suit !== led) missing[led].add(play.seat);
+      if (played.card.suit !== led) missing[led].add(played.seat);
     }
   }
 
@@ -60,8 +60,8 @@ export const tableFacts = (view: PlayerView): TableFacts => {
     isTeammate,
     isRevealed,
     partner,
-    discarded: tricks.flat().map(play => play.card),
-    table: table.map(play => play.card),
+    discarded: tricks.flat().map(played => played.card),
+    table: table.map(played => played.card),
     missing,
   };
 };
@@ -70,6 +70,6 @@ export const tableFacts = (view: PlayerView): TableFacts => {
 export const winningPlay = (view: PlayerView, trump: Suit) => {
   const winner = trickWinner(view.table, trump);
   return view.table.find(
-    play => play.seat === winner
+    played => played.seat === winner
   ) as PlayerView["table"][0];
 };

@@ -10,7 +10,7 @@ import {
   gameResult,
   legalMoves,
   phaseOf,
-  playedCards,
+  cardsInPlayOrder,
   SUITS,
   teamPoints,
   trickWinner,
@@ -146,7 +146,7 @@ const playBoth = (
   expect(oldResult.margin).toBe(result.teamPoints.defending);
   // The order of the deck for the next game
   expect(oldHashes(old.tableState.discardedCards)).toEqual(
-    hashes(playedCards(game))
+    hashes(cardsInPlayOrder(game))
   );
   return { game, old };
 };
@@ -178,7 +178,7 @@ describe("the engine and the old reducer", () => {
         }
       );
       old = played.old;
-      deck = playedCards(played.game);
+      deck = cardsInPlayOrder(played.game);
       if (gameResult(played.game)?.bidMade) made++;
     }
 

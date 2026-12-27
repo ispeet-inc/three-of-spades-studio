@@ -452,7 +452,7 @@ describe("a new loop", () => {
     const deck: Card[] = first.loop
       .view(0)
       .game.tricks.flat()
-      .map(play => play.card);
+      .map(played => played.card);
     const second = start({ deck, seed: 2 });
     const expected = unwrapSeries(
       createSeries({ seed: 2, length: 4, deck })

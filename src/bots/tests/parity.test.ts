@@ -10,7 +10,7 @@ import {
   applyMove,
   createDeck,
   createGame,
-  playedCards,
+  cardsInPlayOrder,
   playerView,
   SUITS,
   turnOf,
@@ -241,7 +241,7 @@ const compare = async (
     }
 
     old.stop();
-    deck = playedCards(game);
+    deck = cardsInPlayOrder(game);
   }
   return tally;
 };

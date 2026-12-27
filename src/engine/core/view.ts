@@ -24,7 +24,7 @@ import type {
   Game,
   Move,
   Phase,
-  Play,
+  PlayedCard,
   Seat,
 } from "../types";
 import { copyCard, isSeat } from "../utils/validation";
@@ -41,9 +41,9 @@ export interface PlayerView {
   auction: AuctionCall[];
   contract: Contract | null;
   // The current trick
-  table: Play[];
+  table: PlayedCard[];
   // Earlier tricks. A full trick still on the table is not in here
-  tricks: Play[][];
+  tricks: PlayedCard[][];
   // Card points in the tricks each seat has won, indexed by seat
   points: number[];
   // The moves this seat may make now
@@ -68,7 +68,7 @@ export interface SeriesView {
 }
 
 // A copy, so that changing the view cannot change the game
-const copyPlay = ({ seat, card }: Play): Play => ({
+const copyPlayedCard = ({ seat, card }: PlayedCard): PlayedCard => ({
   seat,
   card: copyCard(card),
 });
@@ -137,8 +137,8 @@ export const playerView = (game: Game, seat: Seat): PlayerView => {
       trump: contract.trump,
       teammateCard: copyCard(contract.teammateCard),
     },
-    table: game.table.map(copyPlay),
-    tricks: game.tricks.map(trick => trick.map(copyPlay)),
+    table: game.table.map(copyPlayedCard),
+    tricks: game.tricks.map(trick => trick.map(copyPlayedCard)),
     points: seatPoints(game),
     moves: legalMoves(game, seat).map(copyMove),
     // teammateOf looks into the hands, so ask only once the card is out

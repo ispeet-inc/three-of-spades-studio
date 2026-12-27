@@ -10,7 +10,8 @@ export interface Card {
   rank: Rank;
 }
 
-export interface Play {
+// A card and the seat that played it
+export interface PlayedCard {
   seat: Seat;
   card: Card;
 }
@@ -38,9 +39,9 @@ export interface Game {
   auction: AuctionCall[];
   contract: Contract | null;
   // The current trick
-  table: Play[];
+  table: PlayedCard[];
   // Earlier tricks, each in the order the cards were played
-  tricks: Play[][];
+  tricks: PlayedCard[][];
 }
 
 export type Phase =

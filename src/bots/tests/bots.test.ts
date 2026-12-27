@@ -3,7 +3,7 @@ import {
   applyMove,
   createGame,
   gameResult,
-  playedCards,
+  cardsInPlayOrder,
   playerView,
   sameCard,
   SEATS,
@@ -68,7 +68,7 @@ describe("bots", () => {
     for (let seed = 0; seed < 1000; seed++) {
       // Half the games are dealt from the last game's cards, as in a series
       const result = play(bots, seed, seed % 2 ? deck : shuffled(seed));
-      deck = playedCards(result.game);
+      deck = cardsInPlayOrder(result.game);
       expect(deck).toHaveLength(createDeck().length);
       bids += result.moves.filter(each => each.type === "bid").length;
     }
@@ -81,7 +81,7 @@ describe("bots", () => {
         (seed >> seat) & 1 ? greedyBot : randomBot
       );
       const { game } = play(bots, seed, shuffled(seed));
-      expect(playedCards(game)).toHaveLength(createDeck().length);
+      expect(cardsInPlayOrder(game)).toHaveLength(createDeck().length);
     }
   }, 20_000);
 
