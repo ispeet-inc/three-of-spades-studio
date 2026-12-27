@@ -24,11 +24,11 @@ export interface GameResult {
 }
 
 // Every card played so far, and who played it
-const allPlays = (game: Game) => [...game.tricks.flat(), ...game.table];
+const allPlayedCards = (game: Game) => [...game.tricks.flat(), ...game.table];
 
 // The cards in the order they were played: the deck for the next game
-export const playedCards = (game: Game): Card[] =>
-  allPlays(game).map(play => play.card);
+export const cardsInPlayOrder = (game: Game): Card[] =>
+  allPlayedCards(game).map(played => played.card);
 
 // Who holds, or has played, the teammate card. Secret until it is revealed
 export const teammateOf = (game: Game): Seat | null => {
@@ -36,7 +36,7 @@ export const teammateOf = (game: Game): Seat | null => {
   const { teammateCard } = game.contract;
   const holds = (card: Card) => sameCard(card, teammateCard);
   return (
-    allPlays(game).find(play => holds(play.card))?.seat ??
+    allPlayedCards(game).find(played => holds(played.card))?.seat ??
     SEATS.find(seat => game.hands[seat].some(holds)) ??
     null
   );
@@ -45,7 +45,9 @@ export const teammateOf = (game: Game): Seat | null => {
 // Whether the teammate card has been played
 export const isTeammateRevealed = (game: Game): boolean => {
   const card = game.contract?.teammateCard;
-  return !!card && playedCards(game).some(played => sameCard(played, card));
+  return (
+    !!card && cardsInPlayOrder(game).some(played => sameCard(played, card))
+  );
 };
 
 // Secret until the teammate is revealed, as it depends on who that is

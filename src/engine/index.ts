@@ -19,7 +19,7 @@ export { applyMove, createGame, legalMoves } from "./core/game";
 export {
   gameResult,
   isTeammateRevealed,
-  playedCards,
+  cardsInPlayOrder,
   teammateOf,
   teamPoints,
   type GameResult,

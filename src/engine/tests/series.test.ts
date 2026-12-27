@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createDeck, nextSeat, SEATS } from "../utils/cards";
 import { deal } from "../core/deal";
-import { playedCards } from "../core/scoring";
+import { cardsInPlayOrder } from "../core/scoring";
 import {
   applySeriesMove,
   createSeries,
@@ -72,7 +72,7 @@ describe("a new series", () => {
   });
 
   it("can cut the last deck instead of shuffling", () => {
-    const last = playedCards(playOut(newSeries(1, 1)).game);
+    const last = cardsInPlayOrder(playOut(newSeries(1, 1)).game);
     const next = unwrapSeries(createSeries({ seed: 2, length: 4, deck: last }));
     expect(dealtFromCut(next.game, last)).toBe(true);
     expect(dealtFromCut(newSeries(2).game, last)).toBe(false);
@@ -94,7 +94,7 @@ describe("a series of 4", () => {
 
   it("deals each later game from a cut of the last game's cards", () => {
     for (let i = 1; i < games.length; i++) {
-      const cards = playedCards(games[i - 1].game);
+      const cards = cardsInPlayOrder(games[i - 1].game);
       expect(cards).toHaveLength(40);
       // games[i] is played out, so deal it again to see the hands
       const next = unwrapSeries(startNextGame(games[i - 1]));
