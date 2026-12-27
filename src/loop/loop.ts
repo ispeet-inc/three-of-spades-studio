@@ -1,4 +1,5 @@
 import {
+  NUMBER_OF_PLAYERS,
   applySeriesMove,
   createSeries,
   gameResult,
@@ -6,7 +7,6 @@ import {
   legalMoves,
   phaseOf,
   playerView,
-  SEATS,
   seriesView,
   startNextGame,
   turnOf,
@@ -32,7 +32,7 @@ const refuse = (reason: Refusal): Outcome => ({ ok: false, reason });
 // Starts a series and runs it until it is finished or stopped
 export const createLoop = (options: LoopOptions): LoopResult => {
   const { seed, length, clock, deck, onError } = options;
-  if (options.seats?.length !== SEATS.length) {
+  if (options.seats?.length !== NUMBER_OF_PLAYERS) {
     return { ok: false, reason: "badSeats" };
   }
   const seats = [...options.seats];
