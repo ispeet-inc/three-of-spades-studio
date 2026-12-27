@@ -184,13 +184,13 @@ export const CenterTable = ({
   const bidTimer = useSecondsLeft(
     bidding && bidding.bidWinner === null ? bidUntil : null
   );
-  const { plays, winner: trickWinner, isCollecting } = trick;
+  const { playedCards, winner: trickWinner, isCollecting } = trick;
 
   // Memoize the card list rendering to prevent jitter
   const renderedCards = useMemo(() => {
-    if (plays.length === 0) return null;
+    if (playedCards.length === 0) return null;
 
-    return plays.map(({ seat: playerIndex, card }) => {
+    return playedCards.map(({ seat: playerIndex, card }) => {
       const positionInfo = getPlayerPosition(playerIndex, viewerIndex);
       const animationDelay = `${playerIndex * ANIMATION.dealingStaggerMs}ms`;
       const collectionDelay = `${playerIndex * 50}ms`;
@@ -223,7 +223,7 @@ export const CenterTable = ({
         </div>
       );
     });
-  }, [plays, trickWinner, viewerIndex, isCollecting]);
+  }, [playedCards, trickWinner, viewerIndex, isCollecting]);
 
   useEffect(() => {
     if (isCollecting && trickWinner !== null) {
@@ -254,7 +254,10 @@ export const CenterTable = ({
   }
 
   // Calculate points from current trick
-  const trickPoints = plays.reduce((sum, { card }) => sum + cardPoints(card), 0);
+  const trickPoints = playedCards.reduce(
+    (sum, { card }) => sum + cardPoints(card),
+    0
+  );
 
   return (
     <div className="relative">
@@ -280,7 +283,7 @@ export const CenterTable = ({
       <div
         className="w-80 h-80 rounded-full bg-gradient-to-br from-felt-green-light/30 to-felt-green-dark/60 border-4 border-gold/40 flex items-center justify-center shadow-elevated backdrop-blur-sm"
         role="region"
-        aria-label={`Current trick: ${plays.length} of 4 cards played`}
+        aria-label={`Current trick: ${playedCards.length} of 4 cards played`}
         aria-live="polite"
       >
         {/* Current Trick Cards - Positioned by Player */}

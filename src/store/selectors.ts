@@ -7,7 +7,7 @@ import {
   currentBid,
   trickWinner,
   type Card,
-  type Play,
+  type PlayedCard,
   type Seat,
 } from "@/engine";
 import type { RootState } from "@/store";
@@ -105,17 +105,17 @@ export const selectTeammateOptions = createSelector(selectGame, game =>
 // moved it to the tricks, so it is drawn from there until it is collected
 export const selectTrick = createSelector(selectView, ({ game, step }) => {
   const isPause = step === "trickShown" || step === "trickCollected";
-  const plays: Play[] =
+  const playedCards: PlayedCard[] =
     game.phase === "gameOver"
       ? isPause
         ? game.tricks[game.tricks.length - 1]
         : []
       : game.table;
   return {
-    plays,
+    playedCards,
     winner:
-      plays.length === 4 && game.contract
-        ? trickWinner(plays, game.contract.trump)
+      playedCards.length === 4 && game.contract
+        ? trickWinner(playedCards, game.contract.trump)
         : null,
     isCollecting: step === "trickCollected",
   };

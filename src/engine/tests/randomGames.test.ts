@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { cardPoints } from "../utils/cards";
-import { gameResult, playedCards, teamPoints } from "../core/scoring";
+import { gameResult, cardsInPlayOrder, teamPoints } from "../core/scoring";
 import { newGame, playRandomGame } from "./testHelpers";
 import type { Seat } from "../types";
 
@@ -13,9 +13,9 @@ describe("random legal play", () => {
       const { bidding, defending } = teamPoints(game);
 
       expect(bidding + defending).toBe(250);
-      expect(playedCards(game).reduce((s, c) => s + cardPoints(c), 0)).toBe(
-        250
-      );
+      expect(
+        cardsInPlayOrder(game).reduce((s, c) => s + cardPoints(c), 0)
+      ).toBe(250);
       expect(game.hands.flat()).toEqual([]);
       expect(gameResult(game)).not.toBeNull();
     }

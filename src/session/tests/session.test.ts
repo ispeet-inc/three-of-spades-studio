@@ -135,7 +135,7 @@ describe("a session", () => {
       const { view } = app.table();
       if (view.step === "trickShown") {
         const trick = selectTrick(state);
-        expect(trick.plays).toHaveLength(4);
+        expect(trick.playedCards).toHaveLength(4);
         expect(trick.winner).not.toBeNull();
         fullTricks++;
       }
@@ -145,7 +145,7 @@ describe("a session", () => {
     });
 
     expect(fullTricks).toBe(10);
-    expect(selectTrick(app.store.getState()).plays).toEqual([]);
+    expect(selectTrick(app.store.getState()).playedCards).toEqual([]);
   });
 
   it("deals the next game from the last one's cards", () => {
@@ -153,7 +153,7 @@ describe("a session", () => {
     app.session.start("Sky", GameMode.Single);
     playOut(app);
     const before = app.table();
-    const deck = before.view.game.tricks.flat().map(play => play.card);
+    const deck = before.view.game.tricks.flat().map(played => played.card);
 
     app.session.playAgain();
 

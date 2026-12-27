@@ -90,7 +90,7 @@ export const createSession = ({ dispatch, clock, newSeed }: SessionOptions) => {
     names = names.map((name, seat) =>
       seat === HUMAN_SEAT ? name : (bots.pop() as string)
     );
-    run(tricks.flat().map(play => play.card));
+    run(tricks.flat().map(played => played.card));
   };
 
   // The person's move. The loop refuses one that is late or not allowed

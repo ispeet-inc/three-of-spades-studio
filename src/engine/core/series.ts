@@ -1,7 +1,7 @@
 import { nextSeat, SEATS } from "../utils/cards";
 import { applyMove, createGame } from "./game";
 import { randomBelow } from "../utils/random";
-import { gameResult, playedCards, type GameResult } from "./scoring";
+import { gameResult, cardsInPlayOrder, type GameResult } from "./scoring";
 import { phaseOf } from "./stages";
 import type { Card, Game, Move, Rejection, Seat } from "../types";
 import { isObject, isSeed } from "../utils/validation";
@@ -88,7 +88,7 @@ export const startNextGame = (series: Series): SeriesResult => {
   const created = createGame({
     seed: series.game.rng,
     opener: nextSeat(series.game.opener),
-    deck: playedCards(series.game),
+    deck: cardsInPlayOrder(series.game),
   });
   if (created.ok === false) return reject(created.reason);
   return accept({
