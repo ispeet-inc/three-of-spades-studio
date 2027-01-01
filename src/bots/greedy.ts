@@ -293,5 +293,5 @@ const chooseMove = (view: PlayerView): Move => {
   }
 };
 
-// Uses no chance, and hands back the random state as it got it
-export const greedyBot: Bot = (view, rng) => [chooseMove(view), rng];
+// Uses no chance, and hands back the seed as it got it
+export const greedyBot: Bot = (view, seed) => [chooseMove(view), seed];

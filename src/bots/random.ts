@@ -5,17 +5,17 @@ import type { Bot } from "./types";
 
 // A legal move by chance: it passes half the time, and cuts half the time when
 // it can
-export const randomBot: Bot = (view, rng) => {
+export const randomBot: Bot = (view, seed) => {
   if (!view.moves.length) throw new Error("This seat has no move to make");
 
   const below = (limit: number) => {
     let value: number;
-    [value, rng] = randomBelow(rng, limit);
+    [value, seed] = randomBelow(seed, limit);
     return value;
   };
   const pick = <T>(items: T[]) => items[below(items.length)];
 
-  return [choose(view, below, pick), rng];
+  return [choose(view, below, pick), seed];
 };
 
 // A move by chance for whichever phase the game is in

@@ -48,14 +48,14 @@ export const createGame = (options: NewGameOptions): Result => {
   if (deck !== undefined && !isDeck(deck)) return reject("badDeck");
 
   // A new deck is shuffled. Last game's cards are only cut, twice
-  let [cards, rng] = deck
+  let [cards, nextSeed] = deck
     ? cut(deck.map(copyCard), seed)
     : shuffle(createDeck(), seed);
-  if (deck) [cards, rng] = cut(cards, rng);
+  if (deck) [cards, nextSeed] = cut(cards, nextSeed);
 
   return accept({
     opener,
-    rng,
+    nextSeed,
     hands: deal(cards),
     auction: [{ seat: opener, amount: OPENING_BID }],
     contract: null,
