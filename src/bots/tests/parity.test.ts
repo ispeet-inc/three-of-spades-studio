@@ -211,15 +211,15 @@ const compare = async (
     if (seed % 2 === 0) deck = shuffle(createDeck(), seed)[0];
     let game: Game = unwrap(createGame({ seed, opener, deck }));
     const old = oldApp(dealOld(deck, seed, opener), agent);
-    let rng = seed + 1000;
+    let botSeed = seed + 1000;
 
     for (;;) {
       const seat = turnOf(game) ?? 0;
       const view = playerView(game, seat);
       if (!view.moves.length) break;
       let chosen: Move;
-      const before = rng;
-      [chosen, rng] = bot(view, rng);
+      const before = botSeed;
+      [chosen, botSeed] = bot(view, botSeed);
 
       const { phase } = view;
       if (phase !== "trickDone" && phase !== "gameOver") {
