@@ -40,8 +40,8 @@ export const stackedDeck = (hands: Card[][], seed: number): Card[] => {
     ...hands.flatMap(hand => hand.slice(8, 10)),
   ];
   // Cuts only rotate a deck, so find how far and rotate back by as much
-  const [once, rng] = cut(createDeck(), seed);
-  const [twice] = cut(once, rng);
+  const [once, nextSeed] = cut(createDeck(), seed);
+  const [twice] = cut(once, nextSeed);
   const offset = createDeck().findIndex(each => sameCard(each, twice[0]));
   return wanted.map((_, i) => wanted[(i - offset + 40) % 40]);
 };
@@ -71,25 +71,25 @@ export const allPass = (game: Game): Game => {
 // Passes half the time while bidding, so that auctions stay short
 export const randomMove = (
   game: Game,
-  rng: number
-): [move: Move, rng: number] => {
+  seed: number
+): [move: Move, nextSeed: number] => {
   const moves = legalMoves(game, turnOf(game) ?? 0);
   let index: number;
   let coin: number;
-  [coin, rng] = randomBelow(rng, 2);
-  [index, rng] = randomBelow(rng, moves.length);
+  [coin, seed] = randomBelow(seed, 2);
+  [index, seed] = randomBelow(seed, moves.length);
   const first = moves[0];
-  return [first.type === "pass" && coin === 0 ? first : moves[index], rng];
+  return [first.type === "pass" && coin === 0 ? first : moves[index], seed];
 };
 
 export const playRandomGame = (
   game: Game,
-  rng: number
+  seed: number
 ): { game: Game; moves: Move[] } => {
   const moves: Move[] = [];
   while (legalMoves(game, turnOf(game) ?? 0).length > 0) {
     let next: Move;
-    [next, rng] = randomMove(game, rng);
+    [next, seed] = randomMove(game, seed);
     moves.push(next);
     game = move(game, next);
     if (moves.length > 200) throw new Error("The game is stuck");
@@ -139,7 +139,7 @@ export const finishedGame = (bid: number, taken: number): Game => {
 
   return {
     opener: 0,
-    rng: 0,
+    nextSeed: 0,
     hands: [[], [], [], []],
     auction: [
       { seat: 0, amount: bid },
