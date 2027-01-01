@@ -30,7 +30,7 @@ const randomSeries = (seed: number): Step[] => {
   let series = newSeries(seed);
   let dealt = series.game;
   let moves: Move[] = [];
-  let rng = seed;
+  let moveSeed = seed;
   const steps: Step[] = [{ series, dealt, moves }];
   for (;;) {
     if (phaseOf(series.game) === "gameOver") {
@@ -41,7 +41,7 @@ const randomSeries = (seed: number): Step[] => {
       moves = [];
     } else {
       let chosen: Move;
-      [chosen, rng] = randomMove(series.game, rng);
+      [chosen, moveSeed] = randomMove(series.game, moveSeed);
       series = unwrapSeries(applySeriesMove(series, chosen));
       moves = [...moves, chosen];
     }
@@ -50,11 +50,11 @@ const randomSeries = (seed: number): Step[] => {
 };
 
 // The same moves after two seats were dealt each other's card, or null if the
-// engine does not allow them then. The random state is changed too
+// engine does not allow them then. The next seed is changed too
 const swapped = (dealt: Game, moves: Move[], one: Card, two: Card) => {
   let game: Game = {
     ...dealt,
-    rng: (dealt.rng + 1) >>> 0,
+    nextSeed: (dealt.nextSeed + 1) >>> 0,
     hands: dealt.hands.map(hand =>
       sortCards(
         hand.map(each => {
@@ -95,10 +95,10 @@ describe("a view", () => {
   it("does not change when two other seats swap hidden cards", () => {
     const swaps: Partial<Record<Phase, number>> = {};
     let teammateMoved = 0;
-    let rng = 1;
+    let pickSeed = 1;
     const pick = <T>(items: T[]): T => {
       let index: number;
-      [index, rng] = randomBelow(rng, items.length);
+      [index, pickSeed] = randomBelow(pickSeed, items.length);
       return items[index];
     };
 

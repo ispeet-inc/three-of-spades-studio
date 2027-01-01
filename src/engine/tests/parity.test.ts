@@ -55,10 +55,10 @@ const oldWithDeck = (deck: Card[]): OldState => {
 // Has the old code stack, cut and deal the cards it kept from its last game,
 // with Math.random giving the same numbers as the engine does for this seed
 const startOld = (old: OldState, seed: number, opener: Seat): OldState => {
-  let rng = seed;
+  let current = seed;
   const spy = vi.spyOn(Math, "random").mockImplementation(() => {
-    const [value, next] = nextRandom(rng);
-    rng = next;
+    const [value, nextSeed] = nextRandom(current);
+    current = nextSeed;
     return value;
   });
   const started = reducer(old, startGame({ startingPlayer: opener }));
@@ -167,13 +167,13 @@ describe("the engine and the old reducer", () => {
 
     for (let seed = 0; seed < 300; seed++) {
       const opener = (seed % 4) as Seat;
-      let rng = seed + 1000;
+      let moveSeed = seed + 1000;
       const played = playBoth(
         unwrap(createGame({ seed, opener, deck })),
         startOld(old, seed, opener),
         game => {
-          const [move, next] = randomMove(game, rng);
-          rng = next;
+          const [move, nextSeed] = randomMove(game, moveSeed);
+          moveSeed = nextSeed;
           return move;
         }
       );
