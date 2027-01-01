@@ -332,13 +332,13 @@ describe("a failing bot", () => {
     throw new Error("broken");
   };
   // A move for a card nobody holds in this phase
-  const illegal: Bot = (view, rng) => [
+  const illegal: Bot = (view, seed) => [
     { type: "playCard", seat: view.seat, card: card(3, "spades") },
-    rng,
+    seed,
   ];
-  const otherSeat: Bot = (view, rng) => [
+  const otherSeat: Bot = (view, seed) => [
     { type: "pass", seat: ((view.seat + 1) % SEATS.length) as Seat },
-    rng,
+    seed,
   ];
   const nothing = (() => undefined) as unknown as Bot;
 

@@ -41,8 +41,8 @@ export const createLoop = (options: LoopOptions): LoopResult => {
 
   // Only the engine makes a new series, and it never leaves this function
   let series = created.series;
-  // The bots' random state, kept apart from the one that deals
-  let botRng = (seed ^ 0x9e3779b9) >>> 0;
+  // The bots' seed, kept apart from the one that deals
+  let botSeed = (seed ^ 0x9e3779b9) >>> 0;
   let step: Step = "dealing";
   let until: number | null = null;
   let timers: unknown[] = [];
@@ -144,8 +144,8 @@ export const createLoop = (options: LoopOptions): LoopResult => {
     let chosen: Move | null = null;
     let error: unknown;
     try {
-      const [move, rng] = bot(playerView(series.game, seat), botRng);
-      botRng = rng;
+      const [move, nextSeed] = bot(playerView(series.game, seat), botSeed);
+      botSeed = nextSeed;
       if (move.type !== "nextTrick" && move.seat === seat) chosen = move;
       else error = "notYourSeat";
     } catch (thrown) {
