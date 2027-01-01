@@ -359,7 +359,7 @@ describe("dealing", () => {
   it("only cuts the last game's cards, twice, without shuffling", () => {
     const first = playRandomGame(newGame(5), 5).game;
     const deck = cardsInPlayOrder(first);
-    const next = unwrap(createGame({ seed: first.rng, opener: 1, deck }));
+    const next = unwrap(createGame({ seed: first.nextSeed, opener: 1, deck }));
     // Two cuts only rotate the deck, so one rotation must give these hands
     const rotations = deck.map((_, i) =>
       unwrapHands([...deck.slice(i), ...deck.slice(0, i)])

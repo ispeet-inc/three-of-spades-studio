@@ -32,14 +32,14 @@ export interface Contract {
 
 // Everything that happened in a game. Whatever follows from it (phase, turn,
 // trick winners, points, teams) is worked out when asked and never stored.
-// This holds all hands and the random state: never send it to a player.
+// This holds all hands and the next seed: never send it to a player.
 export interface Game {
   // Makes the forced first bid, and leads the first trick
   opener: Seat;
-  // Short for "random number generator": the number the next random step starts
-  // from. The same start always gives the same deal, so a game can be replayed
-  // in a test. Dealing this game used some up, and the next deal goes on from here
-  rng: number;
+  // Seeds the next deal of the series. A seed is the number that random steps
+  // start from: the same seed always gives the same deal, so a game can be
+  // replayed in a test
+  nextSeed: number;
   // The cards each seat still holds: hands[2] is the hand of seat 2
   hands: Card[][];
   // Every bid and pass so far, oldest first. Starts with the opener's forced bid

@@ -166,11 +166,11 @@ describe("applyMove rejects", () => {
 describe("the game", () => {
   it("is never changed by applyMove or legalMoves", () => {
     let game = deepFreeze(newGame(11));
-    let rng = 11;
+    let seed = 11;
     for (let i = 0; i < 80 && legalMovesLeft(game); i++) {
       const before = JSON.stringify(game);
       let next: Move;
-      [next, rng] = randomMove(game, rng);
+      [next, seed] = randomMove(game, seed);
       const after = move(game, deepFreeze(next));
       SEATS.forEach(seat => legalMoves(game, seat));
       send(game, { type: "pass", seat: 0 });
