@@ -1,0 +1,4 @@
+t-*.js
+look-*/
+shots/
+__pycache__/

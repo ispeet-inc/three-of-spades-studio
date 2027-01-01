@@ -64,11 +64,3 @@ export const GameLoadingSpinner = () => (
     fullScreen
   />
 );
-
-export const CardLoadingSpinner = () => (
-  <LoadingSpinner size="sm" text="Dealing cards..." className="p-4" />
-);
-
-export const BotThinkingSpinner = () => (
-  <LoadingSpinner size="sm" text="Bot is thinking..." className="p-2" />
-);

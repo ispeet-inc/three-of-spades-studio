@@ -1,0 +1,438 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Phone, you won the bid</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=Fraunces:opsz,wght@9..144,500;9..144,600&display=swap">
+<style>
+body{margin:0}
+@keyframes turn{0%,100%{box-shadow:0 0 0 0 rgba(224,198,140,.0)}50%{box-shadow:0 0 0 4px rgba(224,198,140,.22)}}
+@keyframes show{from{opacity:0}to{opacity:1}}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes pop{0%,100%{transform:scale(1)}50%{transform:scale(1.15)}}
+@keyframes grow{from{transform:scaleX(0)}to{transform:none}}
+.b{transition:background 200ms ease,border-color 200ms ease,transform 150ms ease,filter 200ms ease}
+.b:not(:disabled):hover{filter:brightness(1.12);border-color:#e0c68c}
+.b:not(:disabled):active{transform:scale(.96)}
+.b:disabled{cursor:default}
+.m:hover{transform:translateY(-3px)}
+button:focus-visible,input:focus-visible{outline:2px solid #e0c68c;outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*{animation-duration:1ms!important}}
+.k:not(:disabled):hover .dot{transform:scale(.8)!important;background:#e0c68c!important}
+</style>
+</helmet>
+<main onPointerMove="{{wake}}" onPointerDown="{{wake}}" style="position:relative;width:844px;height:390px;overflow:hidden;font-family:'DM Sans',system-ui,sans-serif;background:#0b251c;color:#f2ecdf">
+<h1 style="position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%)">Three of Spades table</h1>
+<div aria-hidden="true" style="position:absolute;left:190px;top:42px;width:464px;height:214px;box-sizing:border-box;border-radius:4px;overflow:hidden;background:#143e30;border:1px solid rgba(217,191,133,.34);box-shadow:0 0 0 7px #0d2b20,0 0 0 8px rgba(217,191,133,.2),0 20px 50px rgba(0,0,0,.3)"><div style="position:absolute;inset:0;background:#06150f;opacity:{{nightOp}};transition:{{nightTr}}"></div><div style="position:absolute;left:-190px;top:-42px;width:0;height:0"><div style="position:absolute;left:-215px;top:-150px;width:430px;height:300px;transform:{{lampA}};transition:{{lampTr}};background:radial-gradient(closest-side,rgba(133,196,142,.40),rgba(96,170,122,.19) 50%,rgba(96,170,122,0))"></div><div style="position:absolute;left:-215px;top:-150px;width:430px;height:300px;transform:{{lampB}};transition:{{lampTr}};background:radial-gradient(closest-side,rgba(133,196,142,.40),rgba(96,170,122,.19) 50%,rgba(96,170,122,0))"></div></div></div><div style="position:absolute;left:56px;top:10px"><sc-if value="{{set}}" hint-placeholder-val="{{true}}"><div style="display:flex;align-items:center;height:22px;font-size:13px"><span style="width:74px;color:#b9c8bc">Trump</span><span role="img" aria-label="{{trumpName}}"><svg aria-hidden="true" viewBox="0 0 24 24" width="17" height="17" style="display:block;flex:none"><path d="{{trumpPip}}" fill="{{trumpInk}}"></path></svg></span></div><div style="display:flex;align-items:center;height:22px;font-size:13px"><span style="width:74px;color:#b9c8bc">Teammate</span><span role="img" aria-label="{{mateLabel}}" style="display:flex;align-items:center;gap:6px"><span style="font-family:Fraunces,Georgia,serif;font-size:18px;font-weight:600;line-height:1">{{mateRank}}</span><svg aria-hidden="true" viewBox="0 0 24 24" width="13" height="13" style="display:block;flex:none"><path d="{{matePip}}" fill="{{mateInk}}"></path></svg></span></div><div style="display:flex;align-items:center;height:22px;font-size:13px"><span style="width:74px;color:#b9c8bc">Bid</span><span style="font-weight:600;font-variant-numeric:tabular-nums">{{bid}}</span></div></sc-if><sc-if value="{{notSet}}" hint-placeholder-val="{{false}}"><div style="font-size:13px;line-height:18px;color:#b9c8bc;white-space:nowrap">Starting Player<br><span style="font-weight:600;color:#f2ecdf">{{opener}}</span></div></sc-if></div><sc-if value="{{bidding}}" hint-placeholder-val="{{false}}"><div style="position:absolute;left:257px;top:62px;width:330px;text-align:center;z-index:70"><div style="display:flex;align-items:center;justify-content:center;gap:16px;height:80px"><div style="text-align:center"><div style="font-size:12px;line-height:18px;color:#b9c8bc">Current Bid</div><div style="font-family:Fraunces,Georgia,serif;font-weight:500;font-size:38px;line-height:38px;letter-spacing:-.02em;font-variant-numeric:lining-nums">{{bid}}</div><div style="font-size:13px;line-height:20px;color:#f2ecdf;white-space:nowrap">{{holder}}</div></div><div style="position:relative;width:38px;height:38px"><svg aria-hidden="true" viewBox="0 0 50 50" width="38" height="38" style="display:block;transform:rotate(-90deg)"><circle cx="25" cy="25" r="22" fill="none" stroke="rgba(217,191,133,.2)" stroke-width="2.500"></circle><circle cx="25" cy="25" r="22" fill="none" stroke="{{ringInk}}" stroke-width="2.500" stroke-dasharray="138.200" stroke-dashoffset="{{ring}}" style="transition:{{ringTr}}"></circle></svg><div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;font-variant-numeric:tabular-nums">{{left}}</div></div></div><div style="margin-top:8px"><sc-if value="{{simple}}" hint-placeholder-val="{{true}}"><div style="display:flex;justify-content:center;gap:8px;opacity:{{idleOp}};transition:opacity 200ms ease"><button type="button" class="b" onClick="{{raise}}" aria-label="Raise by {{plus}}" disabled="{{full}}" style="box-sizing:border-box;border-radius:4px;padding:0 14px;cursor:pointer;font-family:'DM Sans',system-ui,sans-serif;font-weight:600;white-space:nowrap;background:#e0c68c;color:#10281f;border:1px solid #e0c68c;height:40px;font-size:13px;min-width:62px">{{plus}}</button><button type="button" class="b" onClick="{{openCustom}}" disabled="{{full}}" style="box-sizing:border-box;border-radius:4px;padding:0 14px;cursor:pointer;font-family:'DM Sans',system-ui,sans-serif;font-weight:600;white-space:nowrap;background:rgba(6,21,15,.28);color:#f2ecdf;border:1px solid rgba(217,191,133,.34);height:40px;font-size:13px;min-width:62px">Custom Bid</button><button type="button" class="b" onClick="{{pass}}" disabled="{{idle}}" style="box-sizing:border-box;border-radius:4px;padding:0 14px;cursor:pointer;font-family:'DM Sans',system-ui,sans-serif;font-weight:600;white-space:nowrap;background:rgba(6,21,15,.28);color:#f2ecdf;border:1px solid rgba(217,191,133,.34);height:40px;font-size:13px;min-width:62px;color:#f0968a;border-color:rgba(240,150,138,.45)">Pass</button></div></sc-if><sc-if value="{{custom}}" hint-placeholder-val="{{false}}"><div style="display:flex;justify-content:center;gap:6px"><button type="button" class="b" onClick="{{closeCustom}}"  style="box-sizing:border-box;border-radius:4px;padding:0 14px;cursor:pointer;font-family:'DM Sans',system-ui,sans-serif;font-weight:600;white-space:nowrap;background:rgba(6,21,15,.28);color:#f2ecdf;border:1px solid rgba(217,191,133,.34);height:40px;font-size:13px;margin-right:2px">Cancel</button><button type="button" class="b" onClick="{{less}}" aria-label="Lower" style="box-sizing:border-box;border-radius:4px;padding:0 14px;cursor:pointer;font-family:'DM Sans',system-ui,sans-serif;font-weight:600;white-space:nowrap;background:rgba(6,21,15,.28);color:#f2ecdf;border:1px solid rgba(217,191,133,.34);width:40px;height:40px;padding:0;font-size:17px">&minus;</button><input type="text" inputmode="numeric" aria-label="Custom Bid" value="{{amount}}" onChange="{{typed}}" onKeyDown="{{keyed}}" readonly style="box-sizing:border-box;width:60px;height:40px;text-align:center;background:rgba(6,21,15,.4);border:1px solid {{boxLine}};border-radius:4px;color:#f2ecdf;font:600 16px 'DM Sans',system-ui,sans-serif;font-variant-numeric:tabular-nums"><button type="button" class="b" onClick="{{more}}" aria-label="Higher" style="box-sizing:border-box;border-radius:4px;padding:0 14px;cursor:pointer;font-family:'DM Sans',system-ui,sans-serif;font-weight:600;white-space:nowrap;background:rgba(6,21,15,.28);color:#f2ecdf;border:1px solid rgba(217,191,133,.34);width:40px;height:40px;padding:0;font-size:17px">+</button><button type="button" class="b" onClick="{{sendCustom}}"  style="box-sizing:border-box;border-radius:4px;padding:0 14px;cursor:pointer;font-family:'DM Sans',system-ui,sans-serif;font-weight:600;white-space:nowrap;background:#e0c68c;color:#10281f;border:1px solid #e0c68c;height:40px;font-size:13px;min-width:56px;margin-left:2px">Bid</button></div><div role="status" style="margin-top:4px;font-size:12px;line-height:16px;white-space:nowrap;color:{{hintInk}}">{{hint}}</div></sc-if></div></div></sc-if><sc-if value="{{ended}}" hint-placeholder-val="{{false}}"><div role="status" style="position:absolute;left:257px;top:80px;width:330px;text-align:center;z-index:70;animation:rise 400ms ease-out"><div style="font-size:12px;line-height:20px;color:#b9c8bc">Bidding Complete!</div><div style="font-family:Fraunces,Georgia,serif;font-weight:500;font-size:22px;line-height:30px;white-space:nowrap">{{setsTrump}}</div><div style="font-size:14px;line-height:24px;color:#e0c68c">Final Bid: {{bid}}</div><div style="font-size:12px;line-height:22px;color:#b9c8bc">Get ready to play!</div></div></sc-if><sc-if value="{{choosing}}" hint-placeholder-val="{{false}}"><div role="dialog" aria-label="Choose Trump &amp; Teammate Card" style="position:absolute;left:142px;top:8px;width:560px;box-sizing:border-box;padding:14px;background:#0f3126;border:1px solid rgba(217,191,133,.34);border-radius:6px;box-shadow:0 20px 50px rgba(0,0,0,.4);z-index:92;animation:rise 300ms ease-out"><div style="display:flex;justify-content:space-between;align-items:center"><span style="font-family:Fraunces,Georgia,serif;font-weight:600;font-size:18px;line-height:36px">Choose Trump &amp; Teammate Card</span><button type="button" class="b" onClick="{{submit}}" disabled="{{unready}}" style="box-sizing:border-box;border-radius:4px;padding:0 14px;cursor:pointer;font-family:'DM Sans',system-ui,sans-serif;font-weight:600;white-space:nowrap;background:#e0c68c;color:#10281f;border:1px solid #e0c68c;height:36px;font-size:14px;opacity:{{readyOp}}">Submit</button></div><div style="display:flex;align-items:center;margin-top:6px"><div style="width:78px;font-size:12px;line-height:15px;font-weight:600">Trump Suite</div><div style="display:flex;gap:8px;flex:1"><sc-for list="{{trumps}}" as="u" hint-placeholder-count="4"><button type="button" class="b" aria-pressed="{{u.on}}" onClick="{{u.tap}}" style="flex:1;height:40px;padding:0 6px;display:flex;align-items:center;justify-content:center;gap:8px;border-radius:4px;background:rgba(6,21,15,.28);border:1px solid {{u.line}};color:{{u.fg}};font:600 13px 'DM Sans',system-ui,sans-serif;cursor:pointer"><svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" style="display:block;flex:none"><path d="{{u.pip}}" fill="{{u.ink}}"></path></svg><span>{{u.label}}</span></button></sc-for></div></div><div style="display:flex;align-items:center;margin-top:6px"><div style="width:78px;font-size:12px;line-height:15px;font-weight:600">Teammate Card</div><div style="display:flex;gap:8px;flex:1"><sc-for list="{{suits}}" as="v" hint-placeholder-count="4"><button type="button" class="b" aria-pressed="{{v.on}}" onClick="{{v.tap}}" style="flex:1;height:40px;padding:0 6px;display:flex;align-items:center;justify-content:center;gap:8px;border-radius:4px;background:rgba(6,21,15,.28);border:1px solid {{v.line}};color:{{v.fg}};font:600 13px 'DM Sans',system-ui,sans-serif;cursor:pointer"><svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" style="display:block;flex:none"><path d="{{v.pip}}" fill="{{v.ink}}"></path></svg><span>{{v.label}}</span></button></sc-for></div></div><div style="display:flex;justify-content:center;gap:10px;height:64px;align-items:flex-end;margin-top:6px"><sc-for list="{{choices}}" as="r" hint-placeholder-count="8"><button type="button" class="m" aria-label="{{r.label}}" aria-pressed="{{r.on}}" onClick="{{r.tap}}" style="width:42px;height:58px;flex:none;padding:0;border:0;border-radius:4px;background:#fbf7ee;color:{{r.ink}};box-shadow:{{r.ring}},0 2px 6px rgba(0,0,0,.25);transform:{{r.tf}};cursor:pointer;transition:transform 200ms ease,box-shadow 200ms ease;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px"><span style="font-family:Fraunces,Georgia,serif;font-weight:600;font-size:19px;line-height:1">{{r.rank}}</span><svg aria-hidden="true" viewBox="0 0 24 24" width="13" height="13" style="display:block;flex:none"><path d="{{r.pip}}" fill="{{r.ink}}"></path></svg></button></sc-for></div></div></sc-if><sc-if value="{{result}}" hint-placeholder-val="{{false}}"><div role="dialog" aria-label="Bidding Complete!" style="position:absolute;left:257px;top:28px;width:330px;padding:14px;box-sizing:border-box;background:#0f3126;border:1px solid rgba(217,191,133,.34);border-radius:6px;box-shadow:0 20px 50px rgba(0,0,0,.4);z-index:92;animation:rise 300ms ease-out;text-align:center"><div style="font-size:13px;line-height:20px;color:#b9c8bc">Bidding Complete!</div><div style="display:flex;align-items:center;justify-content:center;gap:10px;margin-top:0px;font-family:Fraunces,Georgia,serif;font-weight:600;font-size:21px;line-height:28px"><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" style="display:block;flex:none"><path d="M3 7l4.500 4L12 4.500 16.500 11 21 7l-2 11H5z" fill="none" stroke="#e0c68c" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"></path></svg><span>{{winnerName}}</span><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" style="display:block;flex:none"><path d="M3 7l4.500 4L12 4.500 16.500 11 21 7l-2 11H5z" fill="none" stroke="#e0c68c" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"></path></svg></div><div style="font-size:14px;line-height:22px;color:#e0c68c">Winning bid: {{bid}}</div><div style="display:flex;gap:10px;margin:8px 0"><div style="flex:1;padding:6px;border:1px solid rgba(217,191,133,.34);border-radius:4px"><div style="font-size:13px;line-height:18px;color:#b9c8bc">Trump Suite</div><div style="height:30px;display:flex;align-items:center;justify-content:center;gap:6px"><span role="img" aria-label="{{trumpName}}"><svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" style="display:block;flex:none"><path d="{{trumpPip}}" fill="{{trumpInk}}"></path></svg></span></div></div><div style="flex:1;padding:6px;border:1px solid rgba(217,191,133,.34);border-radius:4px"><div style="font-size:13px;line-height:18px;color:#b9c8bc">Teammate Card</div><div style="height:30px;display:flex;align-items:center;justify-content:center;gap:6px"><span style="font-family:Fraunces,Georgia,serif;font-weight:600;font-size:22px;line-height:1">{{mateRank}}</span><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" style="display:block;flex:none"><path d="{{matePip}}" fill="{{mateInk}}"></path></svg></div></div></div><button type="button" class="b" onClick="{{begin}}"  style="box-sizing:border-box;border-radius:4px;padding:0 14px;cursor:pointer;font-family:'DM Sans',system-ui,sans-serif;font-weight:600;white-space:nowrap;background:#e0c68c;color:#10281f;border:1px solid #e0c68c;width:100%;height:40px;font-size:14px">Let&rsquo;s Begin!</button></div></sc-if><sc-if value="{{summary}}" hint-placeholder-val="{{false}}"><div role="dialog" aria-label="{{sumTitle}}" style="position:absolute;left:122px;top:44px;width:600px;padding:14px 18px;box-sizing:border-box;background:#0f3126;border:1px solid rgba(217,191,133,.34);border-radius:6px;box-shadow:0 20px 50px rgba(0,0,0,.4);z-index:92;animation:rise 300ms ease-out;text-align:center"><div style="display:flex;gap:24px;align-items:center"><div style="flex:1"><div style="font-family:Fraunces,Georgia,serif;font-weight:600;font-size:21px;line-height:28px">{{sumTitle}}</div><div style="font-size:13px;line-height:18px;color:#b9c8bc">{{sumHead}}</div><sc-for list="{{rows}}" as="q" hint-placeholder-count="4"><div style="margin-top:8px;text-align:left"><div style="display:flex;align-items:baseline;gap:8px;font-size:13px;line-height:18px;color:{{q.ink}}"><span style="font-weight:600">{{q.name}}</span><span style="font-size:12px;color:#e0c68c">{{q.plus}}</span><span style="margin-left:auto;font-weight:600;font-variant-numeric:tabular-nums">{{q.pts}}</span></div><div style="display:flex;height:4px;margin-top:3px;border-radius:2px;overflow:hidden;background:rgba(217,191,133,.14)"><span style="width:{{q.was}};background:#94c3e6"></span><span style="width:{{q.now}};background:#e0c68c;transform-origin:left;animation:grow 900ms ease-out 300ms both"></span></div></div></sc-for></div><div style="width:190px;padding-left:20px;border-left:1px solid rgba(217,191,133,.34)"><sc-if value="{{going}}" hint-placeholder-val="{{false}}"><div style="font-size:13px;line-height:18px;color:#b9c8bc">Next Game Starting Soon</div><div style="font-family:Fraunces,Georgia,serif;font-weight:600;font-size:28px;line-height:40px;font-variant-numeric:lining-nums tabular-nums;color:#e0c68c">{{left}}</div><div style="font-size:13px;line-height:18px;color:#f2ecdf">{{starts}}</div><button type="button" class="b" onClick="{{nextGame}}"  style="box-sizing:border-box;border-radius:4px;padding:0 14px;cursor:pointer;font-family:'DM Sans',system-ui,sans-serif;font-weight:600;white-space:nowrap;background:rgba(6,21,15,.28);color:#f2ecdf;border:1px solid rgba(217,191,133,.34);height:38px;font-size:14px;margin-top:8px">Start now</button></sc-if><sc-if value="{{over}}" hint-placeholder-val="{{false}}"><div style="font-size:14px;line-height:20px;margin-bottom:10px;color:#b9c8bc">Ready for Another Series?</div><div style="display:flex;gap:10px;justify-content:center"><button type="button" class="b" onClick="{{nextGame}}"  style="box-sizing:border-box;border-radius:4px;padding:0 14px;cursor:pointer;font-family:'DM Sans',system-ui,sans-serif;font-weight:600;white-space:nowrap;background:#e0c68c;color:#10281f;border:1px solid #e0c68c;height:42px;font-size:14px">Play Again</button><button type="button" class="b" onClick="{{nextGame}}"  style="box-sizing:border-box;border-radius:4px;padding:0 14px;cursor:pointer;font-family:'DM Sans',system-ui,sans-serif;font-weight:600;white-space:nowrap;background:rgba(6,21,15,.28);color:#f2ecdf;border:1px solid rgba(217,191,133,.34);height:42px;font-size:14px">Main Menu</button></div></sc-if></div></div></div></sc-if><div aria-live="polite" style="position:absolute;right:56px;top:10px;width:112px;text-align:right"><div style="font-size:12px;font-weight:600;line-height:18px;color:#b9c8bc">{{label}}</div><div style="display:flex;align-items:baseline;justify-content:flex-end;gap:4px;height:32px"><span style="font-family:Fraunces,Georgia,serif;font-weight:500;font-size:32px;line-height:32px;letter-spacing:-.03em;font-variant-numeric:lining-nums tabular-nums">{{big}}</span><span style="font-size:13px;color:#b9c8bc;white-space:nowrap">{{goal}}</span></div><div aria-hidden="true" style="height:2px;margin-top:5px;background:rgba(217,191,133,.34)"><div style="height:2px;background:#e0c68c;transform-origin:left;transform:{{bar}};transition:{{barTr}}"></div></div><div style="font-size:12px;line-height:18px;margin-top:2px;color:#b9c8bc;font-variant-numeric:tabular-nums;opacity:{{otherOp}};transition:opacity 500ms ease">{{other}}</div></div><button type="button" class="b" onClick="{{toggle}}" aria-expanded="{{open}}" aria-label="{{boardTip}}" title="{{boardTip}}" style="position:absolute;right:56px;top:212px;width:40px;height:40px;padding:0;display:flex;align-items:center;justify-content:center;border:1px solid {{boardLine}};border-radius:3px;background:none;cursor:pointer;z-index:30"><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" style="display:block"><path d="M5 20v-7M12 20V4M19 20v-11" stroke="{{boardInk}}" stroke-width="2.400" stroke-linecap="round" fill="none"></path></svg></button><div style="position:absolute;right:56px;bottom:186px;width:220px;box-sizing:border-box;padding:9px 16px;background:#0f3126;border:1px solid rgba(217,191,133,.34);border-radius:3px;box-shadow:0 12px 32px rgba(0,0,0,.35);z-index:80;opacity:{{boardOp}};transform:{{boardTf}};visibility:{{boardVis}};transition:{{boardTr}}"><div style="font-size:14px;font-weight:600;line-height:21px">Series Scoreboard</div><div style="font-size:12px;line-height:18px;color:#b9c8bc;margin-bottom:2px">{{done}}</div><sc-for list="{{ranks}}" as="q" hint-placeholder-count="4"><div style="display:flex;justify-content:space-between;font-size:13px;line-height:24px;color:{{q.ink}}"><span>{{q.name}}</span><span style="font-variant-numeric:tabular-nums;font-weight:600">{{q.pts}}</span></div></sc-for></div><div style="position:absolute;left:190px;top:150px;transform:translate(-50%,-50%);z-index:15"><div style="box-sizing:border-box;min-width:112px;height:40px;padding:0 9px;display:flex;flex-direction:column;justify-content:center;background:{{p0.bg}};border:1px solid {{p0.line}};border-radius:3px;transition:background 300ms ease,border-color 300ms ease;white-space:nowrap"><div style="display:flex;align-items:center;gap:7px;font-size:14px;line-height:19px;font-weight:600;color:{{p0.ink}};transition:color 300ms ease"><span>{{p0.name}}</span><sc-if value="{{p0.crown}}" hint-placeholder-val="{{false}}"><svg aria-hidden="true" viewBox="0 0 24 24" width="11" height="11" style="display:block;flex:none"><path d="M3 7l4.500 4L12 4.500 16.500 11 21 7l-2 11H5z" fill="none" stroke="{{p0.crownInk}}" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"></path></svg></sc-if></div><div style="display:flex;align-items:center;gap:8px;font-size:12px;line-height:16px;font-weight:500"><sc-if value="{{p0.team}}" hint-placeholder-val="{{false}}"><span style="color:{{p0.teamInk}}">{{p0.team}}</span></sc-if><span style="color:{{p0.subInk}};font-variant-numeric:tabular-nums">{{p0.sub}}</span><sc-if value="{{p0.mate}}" hint-placeholder-val="{{false}}"><span role="img" aria-label="Your teammate" title="Teammate"><svg aria-hidden="true" viewBox="0 0 24 24" width="11" height="11" style="display:block;flex:none"><path d="M12 3l2.700 5.700 6.300.8-4.600 4.300 1.200 6.200L12 17l-5.600 3 1.200-6.200L3 9.500l6.300-.8z" fill="#9fd6a8" stroke="#9fd6a8" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"></path></svg></span></sc-if></div></div></div><div style="position:absolute;left:422px;top:34px;transform:translate(-50%,-50%);z-index:15"><div style="box-sizing:border-box;min-width:112px;height:40px;padding:0 9px;display:flex;flex-direction:column;justify-content:center;background:{{p1.bg}};border:1px solid {{p1.line}};border-radius:3px;transition:background 300ms ease,border-color 300ms ease;white-space:nowrap"><div style="display:flex;align-items:center;gap:7px;font-size:14px;line-height:19px;font-weight:600;color:{{p1.ink}};transition:color 300ms ease"><span>{{p1.name}}</span><sc-if value="{{p1.crown}}" hint-placeholder-val="{{false}}"><svg aria-hidden="true" viewBox="0 0 24 24" width="11" height="11" style="display:block;flex:none"><path d="M3 7l4.500 4L12 4.500 16.500 11 21 7l-2 11H5z" fill="none" stroke="{{p1.crownInk}}" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"></path></svg></sc-if></div><div style="display:flex;align-items:center;gap:8px;font-size:12px;line-height:16px;font-weight:500"><sc-if value="{{p1.team}}" hint-placeholder-val="{{false}}"><span style="color:{{p1.teamInk}}">{{p1.team}}</span></sc-if><span style="color:{{p1.subInk}};font-variant-numeric:tabular-nums">{{p1.sub}}</span><sc-if value="{{p1.mate}}" hint-placeholder-val="{{false}}"><span role="img" aria-label="Your teammate" title="Teammate"><svg aria-hidden="true" viewBox="0 0 24 24" width="11" height="11" style="display:block;flex:none"><path d="M12 3l2.700 5.700 6.300.8-4.600 4.300 1.200 6.200L12 17l-5.600 3 1.200-6.200L3 9.500l6.300-.8z" fill="#9fd6a8" stroke="#9fd6a8" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"></path></svg></span></sc-if></div></div></div><div style="position:absolute;left:654px;top:150px;transform:translate(-50%,-50%);z-index:15"><div style="box-sizing:border-box;min-width:112px;height:40px;padding:0 9px;display:flex;flex-direction:column;justify-content:center;background:{{p2.bg}};border:1px solid {{p2.line}};border-radius:3px;transition:background 300ms ease,border-color 300ms ease;white-space:nowrap"><div style="display:flex;align-items:center;gap:7px;font-size:14px;line-height:19px;font-weight:600;color:{{p2.ink}};transition:color 300ms ease"><span>{{p2.name}}</span><sc-if value="{{p2.crown}}" hint-placeholder-val="{{false}}"><svg aria-hidden="true" viewBox="0 0 24 24" width="11" height="11" style="display:block;flex:none"><path d="M3 7l4.500 4L12 4.500 16.500 11 21 7l-2 11H5z" fill="none" stroke="{{p2.crownInk}}" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"></path></svg></sc-if></div><div style="display:flex;align-items:center;gap:8px;font-size:12px;line-height:16px;font-weight:500"><sc-if value="{{p2.team}}" hint-placeholder-val="{{false}}"><span style="color:{{p2.teamInk}}">{{p2.team}}</span></sc-if><span style="color:{{p2.subInk}};font-variant-numeric:tabular-nums">{{p2.sub}}</span><sc-if value="{{p2.mate}}" hint-placeholder-val="{{false}}"><span role="img" aria-label="Your teammate" title="Teammate"><svg aria-hidden="true" viewBox="0 0 24 24" width="11" height="11" style="display:block;flex:none"><path d="M12 3l2.700 5.700 6.300.8-4.600 4.300 1.200 6.200L12 17l-5.600 3 1.200-6.200L3 9.500l6.300-.8z" fill="#9fd6a8" stroke="#9fd6a8" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"></path></svg></span></sc-if></div></div></div><div style="position:absolute;left:422px;top:256px;transform:translate(-50%,-50%);z-index:15"><div style="box-sizing:border-box;min-width:112px;height:40px;padding:0 9px;display:flex;flex-direction:column;justify-content:center;background:{{p3.bg}};border:1px solid {{p3.line}};border-radius:3px;transition:background 300ms ease,border-color 300ms ease;white-space:nowrap"><div style="display:flex;align-items:center;gap:7px;font-size:14px;line-height:19px;font-weight:600;color:{{p3.ink}};transition:color 300ms ease"><span>{{p3.name}}</span><sc-if value="{{p3.crown}}" hint-placeholder-val="{{false}}"><svg aria-hidden="true" viewBox="0 0 24 24" width="11" height="11" style="display:block;flex:none"><path d="M3 7l4.500 4L12 4.500 16.500 11 21 7l-2 11H5z" fill="none" stroke="{{p3.crownInk}}" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"></path></svg></sc-if></div><div style="display:flex;align-items:center;gap:8px;font-size:12px;line-height:16px;font-weight:500"><sc-if value="{{p3.team}}" hint-placeholder-val="{{false}}"><span style="color:{{p3.teamInk}}">{{p3.team}}</span></sc-if><span style="color:{{p3.subInk}};font-variant-numeric:tabular-nums">{{p3.sub}}</span><sc-if value="{{p3.mate}}" hint-placeholder-val="{{false}}"><span role="img" aria-label="Your teammate" title="Teammate"><svg aria-hidden="true" viewBox="0 0 24 24" width="11" height="11" style="display:block;flex:none"><path d="M12 3l2.700 5.700 6.300.8-4.600 4.300 1.200 6.200L12 17l-5.600 3 1.200-6.200L3 9.500l6.300-.8z" fill="#9fd6a8" stroke="#9fd6a8" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"></path></svg></span></sc-if></div></div></div><sc-for list="{{cards}}" as="c" hint-placeholder-count="10">
+<button type="button" class="c" aria-label="{{c.label}}" disabled="{{c.off}}" aria-disabled="{{c.no}}" onClick="{{c.tap}}" onPointerEnter="{{c.enter}}" onPointerLeave="{{c.leave}}" onPointerDown="{{c.down}}" onPointerMove="{{c.move}}" onPointerUp="{{c.up}}" onPointerCancel="{{c.cancel}}" style="position:absolute;left:0;top:0;width:70px;height:100px;margin:0;padding:0;border:0;background:none;touch-action:none;user-select:none;-webkit-user-select:none;cursor:{{c.cur}};transform:{{c.tf}};transition:{{c.tr}};z-index:{{c.z}};opacity:{{c.op}}">
+<span style="position:absolute;inset:0;display:block;transform-style:preserve-3d;transform:{{c.flip}};transition:{{c.trf}}">
+<span style="position:absolute;inset:0;display:block;border-radius:4px;overflow:hidden;background:#fbf7ee;color:{{c.ink}};box-shadow:0 0 0 1px rgba(31,33,30,.16),-3px 2px 8px rgba(6,21,15,.22),0 6px 14px rgba(6,21,15,.2);backface-visibility:hidden;-webkit-backface-visibility:hidden"><span style="position:absolute;left:7px;top:55px;width:26px;text-align:center;font:600 12px/16px DM Sans,system-ui,sans-serif;color:#94691b;opacity:{{c.three}}">30</span><span style="position:absolute;left:7px;top:8px;width:26px;display:flex;flex-direction:column;align-items:center;gap:4px"><span style="font-family:Fraunces,Georgia,serif;font-weight:600;font-size:27px;line-height:.95;letter-spacing:-.06em">{{c.rank}}</span><svg aria-hidden="true" viewBox="0 0 24 24" width="14" height="14" style="display:block;flex:none"><path d="{{c.pip}}" fill="{{c.ink}}"></path></svg></span><span style="position:absolute;right:6px;bottom:8px"><svg aria-hidden="true" viewBox="0 0 24 24" width="17" height="17" style="display:block;flex:none"><path d="{{c.pip}}" fill="{{c.ink}}"></path></svg></span>
+<span style="position:absolute;inset:0;background:#3a3a30;opacity:{{c.dim}};transition:opacity 250ms ease"></span><span style="position:absolute;inset:0;border-radius:4px;background:rgba(224,198,140,.05);box-shadow:inset 0 0 0 2px #d2a951;opacity:{{c.glow}};transition:opacity 300ms ease"></span></span>
+<span style="position:absolute;inset:0;display:block;border-radius:7px;background:#1c5140;box-shadow:0 0 0 2px #0f3126,inset 0 0 0 6px #1c5140,inset 0 0 0 9px rgba(224,198,140,.5),0 4px 10px rgba(0,0,0,.25);transform:rotateY(180deg);backface-visibility:hidden;-webkit-backface-visibility:hidden"></span>
+</span></button>
+</sc-for><div role="status" style="position:absolute;left:206px;width:182px;bottom:158px;flex-wrap:wrap;gap:0 6px;font-size:13px;line-height:17px;display:flex;opacity:{{noteOp}};transition:{{noteTr}};z-index:75;pointer-events:none"><span style="font-weight:600">{{note}}</span><span style="color:#e0c68c;font-weight:600;font-variant-numeric:tabular-nums">{{gain}}</span></div><div aria-hidden="true" style="position:absolute;inset:0;background:#06150f;opacity:{{veil}};transition:{{veilTr}};pointer-events:none;z-index:18"></div>
+</main>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":844,"height":390}}'>
+const N = 4;
+const ME = 3;
+const DECKS = 1;
+const HAND = 10;
+const TOP = 250;
+const START = "trump";
+const STOP = 3;
+const DESK = false;
+const W = 70;
+const H = 100;
+const DIM = 0.2;
+const VEIL = 0.8;
+const SEED = 4;
+const NAMES = ["Dumbledore", "Amy Santiago", "Chandler Bing", "You"];
+const SUITS = ["Spades", "Hearts", "Clubs", "Diamonds"];
+const PIPS = ["M12 1.5C9.5 6 3 9.6 3 14.4c0 2.7 2 4.6 4.4 4.6 1.5 0 2.8-.7 3.6-1.9-.2 2.3-1 4-2.6 5.4h7.2c-1.600-1.400-2.400-3.100-2.600-5.400.8 1.200 2.100 1.900 3.600 1.900 2.400 0 4.400-1.900 4.400-4.600C21 9.600 14.500 6 12 1.500z", "M12 21.500C8.500 17.600 2.500 13.700 2.500 8.600 2.500 5.600 4.700 3.500 7.400 3.500c2 0 3.700 1.100 4.600 3 .9-1.900 2.600-3 4.600-3 2.700 0 4.900 2.100 4.900 5.100 0 5.100-6 9-9.500 12.900z", "M12 1.800a4.700 4.700 0 0 0-3.900 7.300A4.700 4.700 0 1 0 11 16.800c-.2 2.400-1 4.200-2.600 5.700h7.200c-1.600-1.500-2.400-3.300-2.600-5.700a4.700 4.700 0 1 0 2.900-7.700A4.700 4.700 0 0 0 12 1.800z", "M12 1.500C14.200 5.400 17 9 20 12c-3 3-5.800 6.600-8 10.500C9.800 18.600 7 15 4 12c3-3 5.800-6.600 8-10.500z"];
+const THEME = {"ink": "#f2ecdf", "soft": "#b9c8bc", "mute": "#8aa093", "plate": "#0f3126", "line": "rgba(217,191,133,.34)", "on": "#e0c68c", "onInk": "#10281f", "red": "#f0968a", "blue": "#94c3e6", "cardRed": "#a8322d", "cardBlack": "#1f211e", "veil": "#06150f"};
+const LAYOUT = {"c": {"x": 422, "y": 145}, "plate": [{"x": 190, "y": 150}, {"x": 422, "y": 34}, {"x": 654, "y": 150}, {"x": 422, "y": 256}], "trick": [{"x": 346, "y": 145, "r": 0, "s": 0.66}, {"x": 422, "y": 104, "r": 0, "s": 0.66}, {"x": 498, "y": 145, "r": 0, "s": 0.66}, {"x": 422, "y": 186, "r": 0, "s": 0.66}], "backs": [{"x": 190, "y": 106, "s": 0.38, "gap": 6}, {"x": 532, "y": 34, "s": 0.3, "gap": 5}, {"x": 654, "y": 106, "s": 0.38, "gap": 6}, null], "hand": {"x": 422, "y": 334, "gap": 46}};
+const FELT = {"x": 190, "y": 42, "w": 464, "h": 214};
+const SPOTS = [{"x": 422, "y": 145}, {"x": 422, "y": 145}, {"x": 422, "y": 145}, {"x": 422, "y": 145}];
+const PILES = [{"x": 422, "y": 145}, {"x": 422, "y": 145}, {"x": 422, "y": 145}, {"x": 422, "y": 145}];
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.timers = [];
+    this.totals = N === 4 ? [0, 0, 215, 195] : [0, 0, 190, 0, 0, 210];
+    this.game = 2;
+    this.g = this.newGame(SEED);
+    this.state = { phase: 'play', hov: null, drag: null, calm: false, awake: false, left: 30, custom: false, amount: '', bad: false, board: false, pickT: null, pickS: 0, pickC: null, rev: false, pop: false };
+    const g = this.g;
+    this.call(165);
+    if (START === 'bid') {
+      while (g.turn !== ME) this.call(this.botBid(g.turn));
+      this.state.phase = 'bid';
+      return;
+    }
+    while (g.turn !== -1) this.call(g.turn === ME && START !== 'trump' ? 0 : g.turn === ME && g.bid < 190 ? this.step(g.bid, 1) : this.botBid(g.turn));
+    if (START === 'trump') { this.state.phase = 'trump'; return; }
+    this.contract(...this.pickContract(g.bidder));
+    if (START === 'result') { this.state.phase = 'result'; return; }
+    let guard = 0;
+    while (guard++ < 120) {
+      if (START === 'play' && !g.revealed && g.count >= STOP && g.hands[ME].includes(g.mateCard) && this.legal(ME).includes(g.mateCard) && g.turn === ME && g.trick.length >= 2 && g.trick.length < N) break;
+      if (g.trick.length === N) this.collect();
+      else if (!g.hands[g.turn].length) break;
+      else { const o = this.legal(ME).filter((i) => i !== g.mateCard); this.put(g.turn, g.turn === ME && g.hands[ME].includes(g.mateCard) && o.length ? o[0] : this.botPick(g.turn)); }
+    }
+    if (START === 'summary') { this.finish(); this.state.phase = 'summary'; }
+  }
+  componentDidMount() {
+    this.mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+    this.onMq = () => this.setState({ calm: this.mq.matches });
+    this.mq.addEventListener('change', this.onMq);
+    this.onMq();
+    // The clocks wait until someone touches the board
+    this.clock = setInterval(() => this.tick(), 1000);
+  }
+  componentWillUnmount() { this.stop(); clearInterval(this.clock); this.mq.removeEventListener('change', this.onMq); }
+  stop() { this.timers.forEach(clearTimeout); this.timers = []; clearTimeout(this.waiting); }
+  later(ms, fn) { this.timers.push(setTimeout(fn, ms)); }
+  // Only one next step can wait at a time, so a quick tap never plays twice
+  then(ms, fn) { clearTimeout(this.waiting); this.waiting = setTimeout(fn || (() => this.next()), ms); }
+  wake() { if (!this.state.awake) this.setState({ awake: true }); }
+  tick() {
+    const { awake, phase, left } = this.state;
+    if (!awake || !((phase === 'bid' && this.g.turn >= 0) || (phase === 'summary' && this.game < 4))) return;
+    if (left > 1) return this.setState({ left: left - 1 });
+    if (phase === 'bid') this.myBid(0); else this.nextGame();
+  }
+
+  // ---- rules ----
+  card(id) {
+    const k = id % 40, n = [3, 5, 7, 8, 9, 10, 11, 12, 13, 14][k % 10], s = Math.floor(k / 10);
+    const pts = n === 3 && s === 0 ? 30 : n >= 10 ? 10 : n === 5 ? 5 : 0;
+    return { n, s, pts, rank: { 11: 'J', 12: 'Q', 13: 'K', 14: 'A' }[n] || String(n) };
+  }
+  suitLen(h) { return [0, 1, 2, 3].map((s) => h.filter((i) => this.card(i).s === s).length); }
+  newGame(seed, opener = 0) {
+    let x = seed || Math.floor(Math.random() * 1e9) + 1, hands, tries = 0;
+    const rnd = () => (x = (x * 48271) % 2147483647) / 2147483647, all = DECKS * 40;
+    const strong = (h) => Math.max(...this.suitLen(h)) >= (N > 4 ? 5 : 4) && h.filter((i) => this.card(i).n >= 13).length >= 4;
+    do {
+      const d = Array.from({ length: all }, (_, i) => i);
+      for (let i = all - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [d[i], d[j]] = [d[j], d[i]]; }
+      hands = Array.from({ length: N }, (_, p) => d.slice(p * HAND, (p + 1) * HAND));
+    } while (!strong(hands[ME]) && ++tries < 400);
+        hands = hands.map((h) => h.sort((a, b) => this.card(a).s - this.card(b).s || this.card(a).n - this.card(b).n));
+    return { hands, trump: null, mateCard: null, mate: -1, revealed: false, trick: [], opener, turn: opener, count: 0, won: Array(N).fill(0), owner: {},
+      bid: 0, bidder: -1, calls: Array(N).fill('-'), out: Array(N).fill(false) };
+  }
+  step(b, d) { return d > 0 ? Math.min(TOP, b + (b < 200 ? 5 : 10)) : b - (b <= 200 ? 5 : 10); }
+  call(amount) {
+    const g = this.g, p = g.turn;
+    if (amount) { g.bid = amount; g.bidder = p; g.calls[p] = 'Bid: ' + amount; } else { g.out[p] = true; g.calls[p] = 'Pass'; }
+    if (g.out.filter((o) => !o).length === 1) { g.turn = -1; return; }
+    do g.turn = (g.turn + 1) % N; while (g.out[g.turn]);
+  }
+  botBid(p) {
+    const h = this.g.hands[p], high = h.filter((i) => this.card(i).n >= 13).length;
+    const limit = 150 + high * 7 + Math.max(...this.suitLen(h)) * 3, next = this.step(this.g.bid, 1);
+    return next <= limit && next > this.g.bid ? next : 0;
+  }
+  pickContract(p) {
+    const h = this.g.hands[p], len = this.suitLen(h), t = len.indexOf(Math.max(...len));
+    const c = [t, 0, 1, 2, 3].flatMap((s) => [s * 10 + 9, s * 10 + 8]).find((k) => !h.some((i) => i % 40 === k));
+    return [t, c];
+  }
+  contract(trump, card) {
+    const g = this.g;
+    g.trump = trump; g.mateCard = card; g.turn = g.opener;
+    g.mate = g.hands.findIndex((h) => h.some((i) => i % 40 === card));
+  }
+  legal(p) {
+    const h = this.g.hands[p], t = this.g.trick;
+    if (!t.length) return h;
+    const s = this.card(t[0].id).s, f = h.filter((i) => this.card(i).s === s);
+    return f.length ? f : h;
+  }
+  power(id) {
+    const c = this.card(id), led = this.g.trick.length ? this.card(this.g.trick[0].id).s : c.s;
+    return c.s === this.g.trump ? 100 + c.n : c.s === led ? c.n : 0;
+  }
+  best() { return this.g.trick.reduce((a, b) => (this.power(b.id) > this.power(a.id) ? b : a)); }
+  botPick(p) {
+    const g = this.g, t = g.trick, o = this.legal(p).slice().sort((a, b) => this.power(a) - this.power(b));
+    const cheap = o.slice().sort((a, b) => this.card(a).pts - this.card(b).pts || this.power(a) - this.power(b))[0];
+    if (!t.length) return o[o.length - 1];
+    const b = this.best(), side = (q) => q === g.bidder || q === g.mate;
+    if (side(b.p) === side(p) && t.length > 1) return o.slice().sort((a, c) => this.card(c).pts - this.card(a).pts)[0];
+    const win = o.filter((i) => this.power(i) > this.power(b.id));
+    return win.length ? (t.length === N - 1 ? win[0] : win[win.length - 1]) : cheap;
+  }
+  put(p, id) {
+    const g = this.g;
+    g.hands[p] = g.hands[p].filter((i) => i !== id);
+    g.trick.push({ p, id });
+    g.turn = (p + 1) % N;
+    if (id % 40 === g.mateCard && !g.revealed) { g.revealed = true; g.mate = p; }
+  }
+  collect() {
+    const g = this.g, w = this.best().p;
+    g.trick.forEach((t) => { g.won[w] += this.card(t.id).pts; g.owner[t.id] = w; });
+    g.trick = []; g.turn = w; g.count++;
+  }
+  // The bidding team, as far as the table knows
+  onTeam(p) { const g = this.g; return p === g.bidder || p === g.mate; }
+  // Teams are secret until the teammate card is on the table
+  team(p) { return !this.g.revealed ? 0 : this.onTeam(p) ? 1 : 2; }
+  valid(b) { return Number.isInteger(b) && b >= this.step(this.g.bid, 1) && b <= TOP && b % (b <= 200 ? 5 : 10) === 0; }
+  finish() {
+    const g = this.g, took = this.teamPoints(), made = took >= g.bid;
+    g.scores = g.won.map((_, p) => (made === this.onTeam(p) ? g.bid + (made && p === g.bidder ? 20 : 0) + (took === TOP ? 50 : 0) : 0));
+    this.totals = this.totals.map((t, p) => t + g.scores[p]);
+  }
+  teamPoints() { const g = this.g; return g.won.reduce((sum, w, p) => sum + (p === g.bidder || p === g.mate ? w : 0), 0); }
+
+  // ---- bidding ----
+  myBid(amount) {
+    if (this.state.phase !== 'bid' || this.g.turn !== ME) return;
+    if (amount && !this.valid(amount)) return this.setState({ bad: true });
+    this.call(amount); this.setState({ custom: false, bad: false, amount: '' }); this.auction();
+  }
+  auction() {
+    const g = this.g;
+    this.setState({ left: 30 });
+    if (g.turn === -1) {
+      this.setState({ phase: 'won' });
+      this.then(3000, () => {
+        this.setState({ phase: 'trump', pickT: null, pickS: 0, pickC: null });
+        if (g.bidder !== ME) this.then(2000, () => { this.contract(...this.pickContract(g.bidder)); this.setState({ phase: 'result' }); });
+      });
+    } else if (g.turn !== ME) this.then(2000, () => { this.call(this.botBid(g.turn)); this.auction(); });
+  }
+  // Steps the custom bid by 5, or by 10 above 200, like the rules
+  nudge(d) {
+    const low = this.step(this.g.bid, 1), now = parseInt(this.state.amount, 10) || low;
+    this.setState({ amount: String(Math.min(TOP, Math.max(low, this.step(now, d)))), bad: false });
+  }
+  submit() {
+    const { pickT, pickC, phase } = this.state;
+    if (phase !== 'trump' || pickT === null || pickC === null) return;
+    this.contract(pickT, pickC); this.setState({ phase: 'result' });
+  }
+  begin() { this.setState({ phase: 'play' }); this.then(1000); }
+
+  // ---- play ----
+  play(p, id) {
+    const g = this.g, reveal = id % 40 === g.mateCard && !g.revealed;
+    this.put(p, id);
+    this.setState({ hov: null, drag: null, rev: reveal || this.state.rev });
+    if (reveal) this.later(2600, () => this.setState({ rev: false }));
+    this.then(g.trick.length === N ? (reveal ? 1200 : 420) : reveal ? 1900 : 1000);
+  }
+  next() {
+    const g = this.g;
+    if (g.trick.length === N) {
+      this.setState({ phase: 'win' });
+      this.then(1500, () => {
+        this.setState({ phase: 'gather' });
+        this.then(1500, () => { this.collect(); this.setState({ phase: 'play', pop: true }); this.later(500, () => this.setState({ pop: false })); this.then(700); });
+      });
+    } else if (!g.hands[g.turn].length) { this.finish(); this.setState({ phase: 'summary', left: 30, board: false }); }
+    else if (g.turn !== ME) this.play(g.turn, this.botPick(g.turn));
+    else this.forceUpdate();
+  }
+  nextGame() {
+    const over = this.game >= 4, opener = (this.g.opener + 1) % N;
+    this.stop();
+    if (over) { this.game = 1; this.totals = this.totals.map(() => 0); } else this.game++;
+    this.setState({ phase: 'deck', hov: null, drag: null, rev: false, left: 30 });
+    this.later(450, () => {
+      this.g = this.newGame(0, opener);
+      this.setState({ phase: 'cut' });
+      this.later(60, () => this.setState({ phase: 'deal' }));
+      const last = this.dealWait(HAND - 1, N - 1);
+      this.later(last + 700, () => { this.call(165); this.setState({ phase: 'bid' }); this.auction(); });
+    });
+  }
+  // Dealt four each, four again, then the rest, one card after the other
+  dealWait(i, p) { return Math.floor(i / 4) * N * 120 + p * 120 + (i % 4) * 30; }
+  myTurn() { const g = this.g; return this.state.phase === 'play' && g.turn === ME && g.trick.length < N && g.hands[ME].length > 0; }
+  can(id) { return this.myTurn() && this.legal(ME).includes(id); }
+  tap(id) {
+    if (this.skip) { this.skip = false; return; }
+    if (this.can(id)) this.play(ME, id);
+  }
+  down(id, e) {
+    if (!this.can(id)) return;
+    this.start = { id, x: e.clientX, y: e.clientY };
+    this.skip = false;
+    if (e.currentTarget.setPointerCapture) e.currentTarget.setPointerCapture(e.pointerId);
+  }
+  move(id, e) {
+    if (!this.start || this.start.id !== id) return;
+    const dx = e.clientX - this.start.x, dy = e.clientY - this.start.y;
+    if (this.state.drag || Math.hypot(dx, dy) > 7) this.setState({ drag: { id, dx, dy } });
+  }
+  up(id, cancel) {
+    const d = this.state.drag;
+    this.start = null;
+    if (!d) return;
+    this.skip = !cancel;
+    if (this.skip) this.later(60, () => { this.skip = false; });
+    if (!cancel && d.dy < -48 && this.can(id)) this.play(ME, id); else this.setState({ drag: null });
+  }
+
+  // ---- where each card is ----
+  toss(id) { return { r: 0, dx: 0, dy: 0 }; }
+  place(id) {
+    const g = this.g, { phase, drag } = this.state, L = LAYOUT, ease = 'cubic-bezier(.2,.8,.2,1)';
+    const s0 = L.trick[0].s;
+    if (phase === 'deck' || phase === 'cut') return { x: L.c.x + id * 0.1, y: L.c.y - id * 0.12, r: 0, s: s0 * 0.7, z: id, face: false, op: phase === 'deck' ? 0 : 1, ms: 0, ease };
+    const k = g.trick.findIndex((t) => t.id === id);
+    if (k >= 0) {
+      const t = g.trick[k], a = L.trick[t.p], j = this.toss(id), w = this.best();
+      if (phase === 'gather') { const h = L.plate[w.p]; return { x: h.x, y: h.y, r: j.r, s: s0 * 0.55, z: 60 + k, face: true, op: 0, ms: 1200, wait: 50 * k, ease: 'cubic-bezier(.5,0,.2,1)' }; }
+      return { x: a.x + j.dx, y: a.y + j.dy, r: a.r + j.r, s: a.s, z: 60 + k, face: true, op: 1, won: w.id === id, ms: 460, ease };
+    }
+    const p = g.hands.findIndex((h) => h.includes(id));
+    if (p < 0) { const w = g.owner[id], h = w === undefined ? L.c : L.plate[w]; return { x: h.x, y: h.y, r: 0, s: s0 * 0.5, z: 0, face: true, op: 0, ms: 0, ease }; }
+    const h = g.hands[p], i = h.indexOf(id), n = h.length, d = i - (n - 1) / 2, wait = phase === 'deal' ? this.dealWait(i, p) : 0;
+    if (p !== ME) { const b = L.backs[p]; return { x: b.x + d * b.gap, y: b.y, r: 0, s: b.s, z: i + 1, face: false, op: 1, ms: phase === 'deal' ? 600 : 400, wait, ease }; }
+    const a = { x: L.hand.x + d * L.hand.gap, y: L.hand.y, r: 0, s: 1 };
+    if (drag && drag.id === id) return { ...a, x: a.x + drag.dx, y: a.y + drag.dy, s: 1.04, z: 90, face: true, op: 1, ms: 0, ease };
+    return { ...a, z: 20 + i, face: true, op: 1, dim: this.myTurn() && !this.can(id) ? DIM : 0, ms: phase === 'deal' ? 600 : 300, wait, ease, mine: true };
+  }
+
+  baseVals() {
+    const g = this.g, st = this.state, calm = st.calm, ph = st.phase, T = THEME, mineTurn = this.myTurn();
+    const who = (p) => NAMES[p] || '';
+    const cards = Array.from({ length: DECKS * 40 }, (_, id) => {
+      const c = this.card(id), a = this.place(id), up = DESK && mineTurn && st.hov === id && a.mine && !st.drag;
+      return {
+        rank: c.rank, pip: PIPS[c.s], ink: c.s % 2 ? T.cardRed : T.cardBlack,
+        tf: `translate(${a.x - W / 2}px, ${a.y - H / 2}px) rotate(${a.r}deg) scale(${a.s})`,
+        tr: calm || !a.ms ? 'none' : `transform ${a.ms}ms ${a.ease} ${a.wait || 0}ms, opacity ${a.op ? 200 : a.ms}ms ease ${a.op ? a.wait || 0 : (a.wait || 0) + a.ms * 0.35}ms`,
+        // The same lift as the game today: up 8px and 10% bigger, over 300ms
+        flip: `translateY(${up ? -8 : 0}px) scale(${up ? 1.1 : 1}) perspective(1400px) rotateY(${a.face ? 0 : 180}deg)`,
+        trf: calm ? 'none' : `transform 300ms ease ${a.wait || 0}ms`,
+        glow: up || a.won ? 1 : 0, three: id % 40 === 0 ? 1 : 0,
+        z: a.z, op: a.op, dim: a.dim || 0, off: !a.mine, no: !this.can(id), cur: this.can(id) ? 'pointer' : 'default',
+        label: a.face && a.op ? `${this.can(id) ? 'Play ' : ''}${c.rank} of ${SUITS[c.s]}` : 'Face-down card',
+        enter: () => DESK && this.setState({ hov: id }), leave: () => { if (this.state.hov === id) this.setState({ hov: null }); },
+        tap: () => this.tap(id), down: (e) => this.down(id, e), move: (e) => this.move(id, e), up: () => this.up(id), cancel: () => this.up(id, true),
+      };
+    });
+    const open = ph === 'bid' && g.turn >= 0, early = ['bid', 'won', 'trump', 'deck', 'cut', 'deal'].includes(ph);
+    const turn = open || (ph === 'play' && g.trick.length < N && g.hands[g.turn]?.length) ? g.turn : ph === 'trump' ? g.bidder : -1;
+    const ending = ph === 'win' || ph === 'gather', winner = ending ? this.best().p : -1, gain = ending ? g.trick.reduce((s, t) => s + this.card(t.id).pts, 0) : 0;
+    const seats = {}, bidEnded = ph === 'won' || ph === 'trump' || !early;
+    for (let p = 0; p < N; p++) {
+      const on = turn === p, out = open && g.out[p], team = this.team(p), hid = early || !team;
+      seats['p' + p] = {
+        name: who(p), crown: bidEnded && !['deck', 'cut', 'deal'].includes(ph) && p === g.bidder,
+        team: hid ? '' : `Team ${team}`, teamInk: team === 1 ? T.on : T.blue,
+        mate: !hid && p !== ME && team === this.team(ME),
+        sub: open || ph === 'won' ? g.calls[p] : `${g.won[p]} pts`, subInk: out ? T.red : open && p === g.bidder ? T.on : T.soft,
+        ink: on ? T.on : out ? T.mute : T.ink, line: on ? T.on : T.line, pulse: on && !calm ? 'turn 1.5s ease-in-out infinite' : 'none',
+      };
+    }
+    const set = g.trump !== null && !early, m = set ? this.card(g.mateCard) : { rank: '', s: 0 }, t = set ? g.trump : 0;
+    const tint = (s) => (s % 2 ? T.red : T.ink);
+    const yours = open && g.turn === ME, low = this.step(g.bid, 1), took = this.teamPoints(), show = set && g.revealed;
+    const held = (k) => g.hands[ME].some((i) => i % 40 === k), ready = st.pickT !== null && st.pickC !== null;
+    const opt = (on) => ({ on, line: on ? T.on : T.line, fg: on ? T.on : T.ink });
+    const order = this.totals.map((v, p) => p).sort((a, b) => this.totals[b] - this.totals[a]);
+    const most = Math.max(1, ...this.totals), sum = ph === 'summary', last = this.game >= 4, top = this.totals[order[0]];
+    const mineWon = sum && g.scores[ME] > 0, champ = this.totals[ME] === top, tie = this.totals.filter((v) => v === top).length > 1;
+    const role = (p) => (g.scores.filter((v) => v > 0).every((v) => v === g.scores[p]) ? 'Winner' : p === g.bidder ? 'Bidder' : 'Teammate');
+    return {
+      cards, ...seats, wake: () => this.wake(),
+      set, notSet: !set, trumpPip: PIPS[t], trumpInk: tint(t), trumpName: SUITS[t], mateRank: m.rank, matePip: PIPS[m.s], mateInk: tint(m.s), mateLabel: `${m.rank} of ${SUITS[m.s]}`, bid: g.bid,
+      series: `${this.game} of 4`, done: `${sum ? this.game : this.game - 1} of 4 games completed`, along: `scaleX(${this.game / 4})`, opener: who(g.opener),
+      show, team1: took, team2: g.won.reduce((a, b) => a + b, 0) - took, popped: st.pop && !calm ? 'pop 500ms ease-out' : 'none',
+      open: st.board, toggle: () => this.setState({ board: !st.board }), boardTip: st.board ? 'Hide scoreboard' : 'Show series scoreboard', boardInk: st.board ? T.on : T.ink, boardLine: st.board ? T.on : T.line,
+      boardOp: st.board ? 1 : 0, boardTf: st.board ? 'none' : 'translateY(-8px)', boardVis: st.board ? 'visible' : 'hidden', boardTr: calm ? 'none' : `opacity 220ms ease, transform 220ms ease, visibility 0s ${st.board ? 0 : 220}ms`,
+      ranks: order.map((p) => ({ name: who(p), pts: `${this.totals[p]} pts`, lead: this.totals[p] === top && top > 0, ink: this.totals[p] === top && top > 0 ? T.on : T.ink })),
+      bidding: ph === 'bid', holder: `with ${who(g.bidder)}`, left: `${st.left}s`, ring: 138.2 * (1 - st.left / 30), ringTr: calm || st.left === 30 ? 'none' : 'stroke-dashoffset 1s linear', ringInk: yours && st.left <= 10 ? T.red : T.on,
+      idle: !yours, idleOp: yours ? 1 : 0.32, plus: `+${low - g.bid}`, full: g.bid >= TOP || !yours, raise: () => this.myBid(low), pass: () => this.myBid(0),
+      simple: !st.custom, custom: st.custom, openCustom: () => this.setState({ custom: true, amount: String(low), bad: false }), closeCustom: () => this.setState({ custom: false, bad: false }),
+      amount: st.amount, typed: (e) => this.setState({ amount: e.target.value.replace(/\D/g, '').slice(0, 3), bad: false }),
+      keyed: (e) => { if (e.key === 'Enter') this.myBid(parseInt(st.amount, 10) || -1); if (e.key === 'Escape') this.setState({ custom: false, bad: false }); },
+      less: () => this.nudge(-1), more: () => this.nudge(1), sendCustom: () => this.myBid(parseInt(st.amount, 10) || -1),
+      hint: st.bad ? 'Please enter a valid bid amount that follows the increment rules.' : 'Enter your bid amount', hintInk: st.bad ? T.red : T.soft, boxLine: st.bad ? T.red : T.line,
+      ended: ph === 'won' || (ph === 'trump' && g.bidder !== ME), setsTrump: `${who(g.bidder)} ${g.bidder === ME ? 'set' : 'sets'} trump!`,
+      choosing: ph === 'trump' && g.bidder === ME, ready, unready: !ready, readyOp: ready ? 1 : 0.4, submit: () => this.submit(),
+      trumps: SUITS.map((n, s) => ({ ...opt(st.pickT === s), pip: PIPS[s], ink: tint(s), label: n, tap: () => this.setState({ pickT: s }) })),
+      suits: SUITS.map((n, s) => ({ ...opt(st.pickS === s), pip: PIPS[s], ink: tint(s), label: n, tap: () => this.setState({ pickS: s }) })),
+      choices: Array.from({ length: 10 }, (_, r) => st.pickS * 10 + r).filter((k) => !held(k)).map((k) => { const c = this.card(k), on = st.pickC === k; return { rank: c.rank, pip: PIPS[c.s], ink: c.s % 2 ? T.cardRed : T.cardBlack, on, label: `${c.rank} of ${SUITS[c.s]}`, ring: on ? `0 0 0 3px ${T.on}` : 'none', tf: on ? 'translateY(-5px)' : 'none', tap: () => this.setState({ pickC: k }) }; }),
+      result: ph === 'result', winnerName: who(g.bidder), begin: () => this.begin(),
+      note: st.rev ? (g.bidder === ME ? `${who(g.mate)} is your teammate` : g.mate === ME ? `You are ${who(g.bidder)}’s teammate` : `${who(g.mate)} is ${who(g.bidder)}’s teammate`) : winner >= 0 ? who(winner) : '',
+      gain: ph === 'gather' && gain ? `+${gain} points` : '', noteOp: st.rev || winner >= 0 ? 1 : 0, noteTr: calm ? 'none' : 'opacity 300ms ease',
+      summary: sum, going: sum && !last, over: sum && last, sumTitle: last ? (tie && champ ? 'Series Tied!' : champ ? 'Series Won!' : 'Series Complete!') : `Game ${this.game} ${mineWon ? 'won!' : 'lost!'}`, sumHead: last ? 'Final Standings' : 'Series Leaderboard',
+      rows: sum ? order.map((p) => { const s = g.scores[p]; return { name: who(p), ink: s ? T.on : T.ink, plus: s ? `+${s} (${role(p)})` : '', pts: `${this.totals[p]} pts`, was: `${((this.totals[p] - s) / most) * 100}%`, now: `${(s / most) * 100}%` }; }) : [],
+      starts: `${who((g.opener + 1) % N)} ${(g.opener + 1) % N === ME ? 'start' : 'starts'} next round.`, nextGame: () => this.nextGame(),
+      veil: ph === 'result' || sum || (ph === 'trump' && g.bidder === ME) ? VEIL : 0, veilTr: calm ? 'none' : 'opacity 300ms ease',
+    };
+  }
+  // ---- new in round 4 ----
+  steps() { const out = [165]; while (out[out.length - 1] < 250) out.push(this.step(out[out.length - 1], 1)); return out; }
+  // Points run round the table edge from the bottom middle: 0 to 250 is one full lap
+  edge(pts, inset) {
+    const { x, y, w, h } = FELT; let d = (pts / 250) * 2 * (w + h);
+    const l = x + inset, r = x + w - inset, t = y + inset, b = y + h - inset, fit = (v, a, z) => Math.max(a, Math.min(z, v));
+    if (d <= w / 2) return { x: fit(x + w / 2 - d, l, r), y: b }; d -= w / 2;
+    if (d <= h) return { x: l, y: fit(y + h - d, t, b) }; d -= h;
+    if (d <= w) return { x: fit(x + d, l, r), y: t }; d -= w;
+    if (d <= h) return { x: r, y: fit(y + d, t, b) }; d -= h;
+    return { x: fit(x + w - d, l, r), y: b };
+  }
+  renderVals() {
+    const v = this.baseVals(), g = this.g, st = this.state, T = THEME, calm = st.calm, ms = (s) => (calm ? 'none' : s);
+    const live = v.set, known = live && g.revealed, all = g.won.reduce((a, b) => a + b, 0);
+    const ours = known ? this.teamPoints() : live ? g.won[g.bidder] : 0, rest = all - ours, tip = (pts) => { const e = this.edge(pts, 30); return `translate(${e.x}px, ${e.y}px) translate(-50%, -50%)`; };
+    const out = {
+      railA: `${ours} 260`, railB: `${rest} 260`, railInk: known ? T.blue : 'rgba(242,236,223,.55)', railTr: ms('stroke-dasharray 1100ms cubic-bezier(.3,0,.2,1), stroke 700ms ease'),
+      tipA: tip(Math.max(0, ours - 6)), tipB: tip(Math.min(250, 256 - rest)), tipAOp: ours ? 1 : 0, tipBOp: rest ? 1 : 0, ours, rest, tipTr: ms('transform 1100ms cubic-bezier(.3,0,.2,1), opacity 400ms ease, color 700ms ease'), restInk: known ? T.blue : T.soft,
+      goal: tip(g.bid), goalOp: live ? 1 : 0, goalText: (ours && Math.abs(ours - 6 - g.bid) < 4) || (rest && Math.abs(256 - rest - g.bid) < 4) ? 0 : 1, goalAt: -(g.bid - 0.5), goalPush: this.edge(g.bid, 30).x > FELT.x + FELT.w - 40 ? 'translateX(-28px)' : 'translateY(14px)', never: false,
+    };
+    // bidding on a scale
+    const all13 = this.steps(), yours = v.bidding && !v.idle, low = this.step(g.bid, 1), aim = Math.max(st.aim || 0, low), at = (n) => (all13.indexOf(n) / (all13.length - 1)) * 100;
+    out.scale = all13.map((n) => { const can = yours && n > g.bid, on = yours && n === aim; return { n, x: `${at(n)}%`, off: !can, label: `Choose ${n}`, tap: () => this.setState({ aim: n }), dot: on ? 'scale(1)' : n <= g.bid ? 'scale(.42)' : 'scale(.34)', fill: on || n <= g.bid ? T.on : '#86a294', ink: on ? T.on : n === g.bid ? T.ink : n < g.bid ? T.mute : T.soft, wt: on || n === g.bid ? 600 : 500, cur: can ? 'pointer' : 'default' }; });
+    out.taken = `scaleX(${Math.max(0, at(g.bid)) / 100})`; out.reach = `scaleX(${yours ? at(Math.min(aim, 250)) / 100 : Math.max(0, at(g.bid)) / 100})`; out.slide = ms('transform 300ms cubic-bezier(.2,.8,.2,1)');
+    out.bidText = `Bid ${Math.min(250, aim)}`; out.sendAim = () => { if (yours) { this.setState({ aim: null }); this.myBid(aim); } };
+    // cards that live on the table
+    const holder = known ? [0, 1, 2, 3].find((p) => p !== g.bidder && this.team(p) === 1) : g.bidder, spot = SPOTS[live ? Math.max(0, holder ?? 0) : 0];
+    out.mateTf = `translate(${spot.x}px, ${spot.y}px)`; out.mateTr = ms('transform 900ms cubic-bezier(.5,0,.2,1), opacity 400ms ease'); out.mateOp = live ? 1 : 0; out.mateSide = spot.side; out.mateTextX = spot.side === 'row' ? '0' : '0'; out.markInk = '#276550'; out.markOp = live ? 1 : 0; out.markTr = ms('opacity 900ms ease');
+    out.mateCardInk = live && this.card(g.mateCard).s % 2 ? T.cardRed : T.cardBlack;
+    const took = [0, 0, 0, 0]; for (const w of Object.values(g.owner)) if (w >= 0) took[w]++;
+    out.piles = took.flatMap((c, p) => Array.from({ length: Math.floor(c / N) }, (_, i) => ({ tf: `translate(${PILES[p].x + i * 7}px, ${PILES[p].y}px)` })));
+    // the lamp
+    const lamp = (p) => { const c = LAYOUT.c, s = LAYOUT.plate[p]; return p < 0 || !s ? `translate(${c.x}px, ${c.y}px)` : `translate(${c.x + (s.x - c.x) * 0.72}px, ${c.y + (s.y - c.y) * 0.72}px)`; };
+    const now = v.bidding ? g.turn : st.phase === 'play' && g.trick.length < N ? g.turn : st.phase === 'win' || st.phase === 'gather' ? this.best().p : -1;
+    const pair = st.rev && live, mateP = [0, 1, 2, 3].find((p) => p !== g.bidder && this.team(p) === 1);
+    out.lampA = lamp(pair ? g.bidder : now); out.lampB = lamp(pair ? mateP ?? -1 : now); out.lampTr = ms(`transform ${pair ? 1000 : 650}ms cubic-bezier(.4,0,.2,1), opacity 600ms ease`); out.nightOp = pair ? 0.55 : 0; out.nightTr = ms('opacity 700ms ease');
+    // the plate of whoever plays is the one loud thing, and only when it is you
+    const me = v['p' + ME], mine = me.pulse !== 'none' || (calm && now === ME);
+    for (let p = 0; p < N; p++) { const s = v['p' + p]; s.bg = T.plate; s.crownInk = T.on; if (p === ME && now === ME && (this.myTurn() || yours)) { s.bg = T.on; s.ink = T.onInk; s.subInk = '#3d5145'; s.teamInk = '#3d5145'; s.crownInk = T.onInk; s.line = T.on; s.name = 'Your turn'; } }
+    return { ...v, ...out, ...this.quiet(v) };
+  }
+  // ---- round 6: round 2's club table, and the lamp ----
+  quiet(v) {
+    const g = this.g, live = v.set, known = live && g.revealed, out = {}, mine = known ? this.team(ME) : g.bidder === ME && live ? 1 : 0;
+    const took = this.teamPoints(), all = g.won.reduce((a, b) => a + b, 0), pts = !live ? this.game : known ? (mine === 1 ? took : all - took) : g.won[ME];
+    // The bidding team needs the bid. The others need enough to make that impossible
+    const goal = !live ? 4 : mine === 1 ? g.bid : mine === 2 ? TOP - g.bid + 5 : 0;
+    out.label = !live ? 'Game' : known ? 'Your team' : 'You'; out.big = pts; out.goal = goal ? `of ${goal}` : 'pts'; out.bar = `scaleX(${goal ? Math.min(1, pts / goal) : 0})`; out.barTr = this.state.calm ? 'none' : 'transform 700ms cubic-bezier(.2,.8,.2,1)';
+    out.other = known ? `Other team ${mine === 1 ? all - took : took}` : ''; out.otherOp = known ? 1 : 0;
+    // The lamp shows whose turn it is, so the plates stay still
+    for (let p = 0; p < N; p++) v['p' + p].pulse = 'none';
+    if (v.bidding && !v.idle && v['p' + ME].sub === '-') v['p' + ME].sub = 'To bid';
+    return out;
+  }
+}
+</script>
+</body>
+</html>

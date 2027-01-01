@@ -1,16 +1,18 @@
 import type { BiddingState } from "@/types/game";
+import type { Task } from "redux-saga";
 import { TIMINGS } from "@/utils/constants";
 import {
   all,
   call,
+  cancel,
   cancelled,
   delay,
+  fork,
   put,
   race,
   select,
   take,
   takeEvery,
-  takeLatest,
 } from "redux-saga/effects";
 import {
   gameStageTransition,
@@ -104,12 +106,29 @@ function* runBiddingTimer(): Generator<any, void, any> {
 // Watch for bidding round start or bidder change to restart timer
 function* watchBiddingTimerTriggers(): Generator<any, void, any> {
   console.log("Saga: watchBiddingTimerTriggers started");
-  // takeLatest cancels the running countdown and starts a new one for every
-  // trigger, including the passBid dispatched by the timer itself
-  yield takeLatest(
-    [startBiddingRound.type, placeBid.type, passBid.type],
-    runBiddingTimer
-  );
+  let timer: Task | undefined;
+  let lastProgress: string | undefined;
+  while (true) {
+    const action = yield take([
+      startBiddingRound.type,
+      placeBid.type,
+      passBid.type,
+    ]);
+    // An accepted bid raises the price and an accepted pass adds a passed
+    // player. If neither changed, the reducer ignored the action, so the
+    // running countdown must be left alone.
+    const { currentBid, passedPlayers }: BiddingState = yield select(
+      selectBiddingStateRaw
+    );
+    const progress = `${currentBid}:${passedPlayers.length}`;
+    if (action.type !== startBiddingRound.type && progress === lastProgress) {
+      continue;
+    }
+    lastProgress = progress;
+    // Also replaces the countdown that just dispatched its own auto-pass
+    if (timer) yield cancel(timer);
+    timer = yield fork(runBiddingTimer);
+  }
 }
 
 export default function* gameSaga(): Generator<any, void, any> {

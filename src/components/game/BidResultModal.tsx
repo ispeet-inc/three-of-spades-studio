@@ -67,7 +67,7 @@ export const BidResultModal: React.FC<BidResultModalProps> = ({
 
   return (
     <Dialog open={isOpen} onOpenChange={() => {}}>
-      <DialogContent className="max-w-md bg-gradient-to-br from-felt-green-light/95 via-felt-green/95 to-felt-green-dark/95 border border-gold/30 shadow-2xl backdrop-blur-xl overflow-hidden">
+      <DialogContent className="max-w-md bg-gradient-to-br from-felt-green-light/95 via-felt-green/95 to-felt-green-dark/95 border border-gold/30 shadow-2xl backdrop-blur-xl max-h-[100vh] supports-[height:100dvh]:max-h-[100dvh] overflow-y-auto">
         <DialogTitle className="sr-only">Bidding Complete!</DialogTitle>
         <DialogDescription className="sr-only">
           The bidding phase has ended. Here are the results of the auction.

@@ -5,8 +5,6 @@ import { useFeedback } from "@/utils/feedbackSystem";
 import { getSuiteColor, getSuiteSymbol } from "@/utils/suiteUtils";
 import { useRef } from "react";
 
-export type { Card };
-
 interface PlayingCardProps {
   card: Card;
   isPlayable?: boolean;

@@ -271,14 +271,3 @@ export const useFeedback = () => {
     setEnabled: (enabled: boolean) => feedback.setEnabled(enabled),
   };
 };
-
-// Utility function for adding feedback to any element
-export const addFeedback = (
-  element: HTMLElement | null,
-  type: FeedbackType,
-  options?: FeedbackOptions
-) => {
-  if (element) {
-    feedback.trigger(type, { ...options, element });
-  }
-};

@@ -69,7 +69,7 @@ const GAME_PHASES = [
       "Starting bid is 165 points",
       "Players take turns bidding higher or passing",
       "Bidding continues until only one player remains",
-      "The winner becomes the 'bidder' and must score at least their bid amount",
+      "The winner becomes the 'bidder' and their team must score at least the bid amount",
     ],
   },
   {
@@ -86,7 +86,7 @@ const GAME_PHASES = [
     phase: "3. Playing Phase",
     icon: "🎮",
     items: [
-      "Starting: The bidder leads the first trick",
+      "Starting: The player who opened the bidding leads the first trick",
       "Following Suit: Players must follow the led suit if possible",
       "Trump: If you can't follow suit, you may play any card (including trump)",
       "Winning: Highest trump wins, or highest card of the led suit if no trump is played",
@@ -183,7 +183,7 @@ const CARD_CATEGORIES = [
       },
       {
         name: "Trick Taking",
-        value: "Follow suit or play trump",
+        value: "Follow suit, or play any card if you can't",
         icon: "🎯",
       },
     ],

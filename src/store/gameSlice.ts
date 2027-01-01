@@ -1,5 +1,6 @@
 import { agentClasses, getAgentType } from "@/agents/agentRegistry";
 import {
+  BiddingState,
   Card,
   GameError,
   GameMode,
@@ -11,6 +12,7 @@ import {
 import {
   BID_TIMER_DURATION,
   FIRST_PLAYER_ID,
+  MAX_BID,
   NUM_PLAYERS,
   NUM_TRICKS,
   PLAYER_NAME_POOL,
@@ -43,6 +45,14 @@ import { GameStages, type GameStage } from "./gameStages";
 const getTeamScoreKey = (team: number): keyof TeamScores => {
   return team === 1 ? "team1" : "team2";
 };
+
+// A bid or pass only counts while the round is open, from the player whose turn
+// it is and who has not passed already
+const canActInBidding = (bidding: BiddingState, playerIndex: number) =>
+  bidding.biddingActive &&
+  bidding.bidWinner === null &&
+  bidding.currentBidder === playerIndex &&
+  !bidding.passedPlayers.includes(playerIndex);
 
 const initialState: GameState = {
   gameConfig: null,
@@ -220,6 +230,11 @@ const gameSlice = createSlice({
       action: PayloadAction<{ playerIndex: number; bidAmount: number }>
     ) => {
       const { playerIndex, bidAmount } = action.payload;
+      const isValidAmount =
+        bidAmount > state.biddingState.currentBid && bidAmount <= MAX_BID;
+      if (!canActInBidding(state.biddingState, playerIndex) || !isValidAmount) {
+        return;
+      }
       state.biddingState.currentBid = bidAmount;
       state.biddingState.bidHistory[playerIndex] = bidAmount;
 
@@ -234,6 +249,7 @@ const gameSlice = createSlice({
 
     passBid: (state, action: PayloadAction<{ playerIndex: number }>) => {
       const { playerIndex } = action.payload;
+      if (!canActInBidding(state.biddingState, playerIndex)) return;
       state.biddingState.passedPlayers.push(playerIndex);
 
       // If only one player left, set winner but don't transition stages yet

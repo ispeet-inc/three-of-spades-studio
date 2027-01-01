@@ -1,0 +1,23 @@
+D="/tmp/claude-0/s/251708844144/scratchpad/dz/shots/"
+import json,os,subprocess,sys
+from playwright.sync_api import sync_playwright
+for n in ("NODE_OPTIONS","NODE_PATH","NODE_COMPILE_CACHE","PLAYWRIGHT_NODEJS_PATH"): os.environ.pop(n,None)
+os.environ.setdefault("NO_PROXY","127.0.0.1,localhost")
+s=subprocess.Popen(["/usr/local/bin/frame-emulator","serve","/opt/frame-emulator/run/type-z8jhip00","--shell-dir","/opt/frame-emulator/cache/shell/from-fad1c211dce9b5a8/b932b615726e35727635e65dca16b4c220d617c7","--runtime-dir","/opt/frame-emulator/cache/runtime-checked-8c27e07157be02c7","--contract","0.2.47","--caps-from-meta","--project","/tmp/claude-0/s/251708844144/scratchpad/dz/r2/project"],stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,text=True)
+try:
+  r=json.loads(s.stdout.readline())
+  r=json.loads(s.stdout.readline())
+  with sync_playwright() as pw:
+    b=pw.chromium.connect_over_cdp(r["cdp"])
+    p=b.contexts[0].new_page(); p.set_viewport_size({"width":1500,"height":950}); errs=[]
+    p.on("console",lambda m:m.type=="error" and "Content-Security" not in m.text and errs.append(m.text[:200])); p.on("pageerror",lambda e:errs.append(str(e)[:200]))
+    p.goto(r["shellUrl"]); p.wait_for_timeout(9000)
+    p.screenshot(path=D+"r2-canvas.png")
+    n=0
+    for f in p.frames:
+      try:
+        w=f.evaluate("innerWidth"); t=f.title()
+        if f.locator("main h1").count(): n+=1; print(w,t,f.locator("button[aria-label*=' of ']").count())
+      except Exception as e: pass
+    print("boards",n,errs[:6])
+finally: s.terminate()
