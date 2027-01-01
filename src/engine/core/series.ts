@@ -40,8 +40,8 @@ export const createSeries = (options: NewSeriesOptions): SeriesResult => {
   const { seed, length, deck } = options;
   if (length !== 1 && length !== 4) return reject("badLength");
 
-  const [opener, rng] = randomBelow(seed, NUMBER_OF_PLAYERS);
-  const created = createGame({ seed: rng, opener: opener as Seat, deck });
+  const [opener, dealSeed] = randomBelow(seed, NUMBER_OF_PLAYERS);
+  const created = createGame({ seed: dealSeed, opener: opener as Seat, deck });
   if (created.ok === false) return reject(created.reason);
   return accept({ length, earlier: [], game: created.game });
 };
@@ -80,13 +80,13 @@ export const seriesWinners = (series: Series): Seat[] => {
 };
 
 // The next seat opens, with the last game's cards cut. The finished game's
-// random state seeds the deal
+// nextSeed seeds the deal
 export const startNextGame = (series: Series): SeriesResult => {
   if (phaseOf(series.game) !== "gameOver") return reject("gameNotOver");
   if (isSeriesOver(series)) return reject("seriesOver");
 
   const created = createGame({
-    seed: series.game.rng,
+    seed: series.game.nextSeed,
     opener: nextSeat(series.game.opener),
     deck: cardsInPlayOrder(series.game),
   });

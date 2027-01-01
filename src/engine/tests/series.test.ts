@@ -27,7 +27,7 @@ const why = (result: SeriesResult) =>
 
 // Plays the running game to its end through applySeriesMove
 const playOut = (series: Series): Series =>
-  playRandomGame(series.game, series.game.rng).moves.reduce(
+  playRandomGame(series.game, series.game.nextSeed).moves.reduce(
     (next, move) => unwrapSeries(applySeriesMove(next, move)),
     series
   );

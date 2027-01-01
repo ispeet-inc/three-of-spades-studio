@@ -31,14 +31,14 @@ const play = (bots: readonly Bot[], seed: number, deck: Card[]) => {
   const opener = (seed % SEATS.length) as Seat;
   let game: Game = unwrap(createGame({ seed, opener, deck }));
   const moves: Move[] = [];
-  let rng = seed;
+  let botSeed = seed;
   for (;;) {
     // Any seat may move on from a finished trick
     const seat = turnOf(game) ?? SEATS[0];
     const view = playerView(game, seat);
     if (!view.moves.length) return { game, moves };
     let next: Move;
-    [next, rng] = bots[seat](view, rng);
+    [next, botSeed] = bots[seat](view, botSeed);
     moves.push(next);
     const applied = applyMove(game, next);
     if (applied.ok === false) {
@@ -54,7 +54,7 @@ const shuffled = (seed: number) => shuffle(createDeck(), seed)[0];
 describe("bots", () => {
   beforeEach(() => {
     vi.spyOn(Math, "random").mockImplementation(() => {
-      throw new Error("A bot must use the random state it is given");
+      throw new Error("A bot must use the seed it is given");
     });
   });
   afterEach(() => {
@@ -118,8 +118,8 @@ describe("bots", () => {
   it("name a card they lack, even when holding only top cards", () => {
     const game = allPass(oneSuitEach());
     for (const bot of [greedyBot, randomBot]) {
-      for (let rng = 0; rng < 20; rng++) {
-        const [chosen] = bot(playerView(game, 0), rng);
+      for (let seed = 0; seed < 20; seed++) {
+        const [chosen] = bot(playerView(game, 0), seed);
         if (chosen.type !== "chooseTrump") throw new Error(chosen.type);
         expect(
           game.hands[0].some(held => sameCard(held, chosen.teammateCard))

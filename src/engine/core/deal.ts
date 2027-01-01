@@ -5,25 +5,25 @@ import type { Card } from "../types";
 // Put the cards in random order
 export const shuffle = (
   cards: Card[],
-  rng: number
-): [cards: Card[], rng: number] => {
+  seed: number
+): [cards: Card[], nextSeed: number] => {
   const shuffled = [...cards];
   for (let i = shuffled.length - 1; i > 0; i--) {
     let j: number;
-    [j, rng] = randomBelow(rng, i + 1);
+    [j, seed] = randomBelow(seed, i + 1);
     [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
   }
-  return [shuffled, rng];
+  return [shuffled, seed];
 };
 
 // Cut the deck at a random point, never at either end
 export const cut = (
   cards: Card[],
-  rng: number
-): [cards: Card[], rng: number] => {
-  const [below, next] = randomBelow(rng, cards.length - 1);
+  seed: number
+): [cards: Card[], nextSeed: number] => {
+  const [below, nextSeed] = randomBelow(seed, cards.length - 1);
   const point = below + 1;
-  return [[...cards.slice(point), ...cards.slice(0, point)], next];
+  return [[...cards.slice(point), ...cards.slice(0, point)], nextSeed];
 };
 
 // Seat 0 is dealt first: 4 cards each, then 4 again, then 2
