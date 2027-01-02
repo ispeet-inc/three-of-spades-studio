@@ -1,5 +1,6 @@
 // One test per rule in docs/rules.md for a single game, in the same order.
 // The 30 second limit is left to whoever runs the timer
+import { Phase } from "../types";
 import { describe, expect, it } from "vitest";
 import { bidWinner, currentBid } from "../core/bidding";
 import { cardPoints, createDeck, SEATS } from "../utils/cards";
@@ -164,7 +165,7 @@ describe("bidding", () => {
       pass(1)
     );
     expect(bidWinner(game.auction)).toBe(3);
-    expect(phaseOf(game)).toBe("choosingTrump");
+    expect(phaseOf(game)).toBe(Phase.ChoosingTrump);
   });
 });
 
@@ -242,7 +243,7 @@ describe("playing", () => {
     for (const trick of game.tricks) {
       expect(trick.map(p => p.seat).sort()).toEqual([...SEATS]);
     }
-    expect(phaseOf(game)).toBe("gameOver");
+    expect(phaseOf(game)).toBe(Phase.GameOver);
   });
 
   it("has the opener lead the first trick, even if another won the bid", () => {
@@ -312,7 +313,7 @@ describe("playing", () => {
       { type: "playCard", seat: 2, card: card(13, "clubs") },
       { type: "playCard", seat: 3, card: card(5, "diamonds") }
     );
-    expect(phaseOf(game)).toBe("trickDone");
+    expect(phaseOf(game)).toBe(Phase.TrickDone);
     expect(teamPoints(game)).toEqual({ bidding: 25, defending: 0 });
     game = move(game, { type: "nextTrick" });
     expect(turnOf(game)).toBe(1);

@@ -1,4 +1,5 @@
 // Plays the same cards and moves through the old reducer and the new engine
+import { Phase } from "../types";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   applyMove,
@@ -106,17 +107,17 @@ const playBoth = (
     expect(oldHashes(old.playerState.players[seat].hand)).toEqual(hashes(hand));
   });
 
-  while (phaseOf(game) !== "gameOver") {
+  while (phaseOf(game) !== Phase.GameOver) {
     const move = choose(game);
     game = unwrap(applyMove(game, move));
     old = applyOld(old, move);
 
     expect(old.biddingState.currentBid).toBe(currentBid(game.auction));
     expect(old.biddingState.bidWinner).toBe(bidWinner(game.auction));
-    if (phaseOf(game) === "bidding") {
+    if (phaseOf(game) === Phase.Bidding) {
       expect(old.biddingState.currentBidder).toBe(turnOf(game));
     }
-    if (phaseOf(game) === "playing") {
+    if (phaseOf(game) === Phase.Playing) {
       expect(old.tableState.turn).toBe(turnOf(game));
     }
     if (game.contract) {

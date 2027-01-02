@@ -54,13 +54,14 @@ export interface Game {
 }
 
 // What the game is waiting for. Worked out by phaseOf in core/stages.ts
-export type Phase =
-  | "bidding"
-  | "choosingTrump"
-  | "playing"
+export enum Phase {
+  Bidding = "bidding",
+  ChoosingTrump = "choosingTrump",
+  Playing = "playing",
   // All four cards are on the table, until a "nextTrick" move clears them
-  | "trickDone"
-  | "gameOver";
+  TrickDone = "trickDone",
+  GameOver = "gameOver",
+}
 
 // Everything that can be done to a game, one step at a time
 export type Move =

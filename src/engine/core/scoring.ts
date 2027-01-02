@@ -1,3 +1,4 @@
+import { Phase } from "../types";
 import { bidWinner, currentBid, MAX_BID } from "./bidding";
 import { sameCard, SEATS } from "../utils/cards";
 import { phaseOf } from "./stages";
@@ -75,7 +76,7 @@ export const teamPoints = (game: Game): TeamPoints => {
 
 // How the game ended, and what each player scores. Null until the game is over
 export const gameResult = (game: Game): GameResult | null => {
-  if (phaseOf(game) !== "gameOver") return null;
+  if (phaseOf(game) !== Phase.GameOver) return null;
 
   const winner = bidWinner(game.auction) as Seat;
   const teammate = teammateOf(game) as Seat;
