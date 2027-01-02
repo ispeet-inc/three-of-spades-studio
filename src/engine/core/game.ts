@@ -93,7 +93,8 @@ const chooseTrump = (game: Game, move: MoveOf<"chooseTrump">): Result => {
   return accept({ ...game, contract: { trump: move.trump, teammateCard } });
 };
 
-// Move the card from the hand to the table, if it follows suit
+// Move the card from the hand to the table, if the player holds it and it follows
+// suit
 const playCard = (game: Game, move: MoveOf<"playCard">): Result => {
   const { seat } = move;
   const hand = game.hands[seat];
@@ -107,7 +108,8 @@ const playCard = (game: Game, move: MoveOf<"playCard">): Result => {
   const hands = game.hands.map((held, index) =>
     index === seat ? held.filter(other => other !== card) : held
   );
-  // The last trick has no "next trick" move: the game is simply over
+  // A full trick waits on the table until the "nextTrick" move. The last trick of
+  // the game does not wait: it goes straight to the tricks, and the game is over
   const isTableFull = table.length === NUMBER_OF_PLAYERS;
   const isLastTrick = game.tricks.length === TRICKS_PER_GAME - 1;
   if (isTableFull && isLastTrick) {
