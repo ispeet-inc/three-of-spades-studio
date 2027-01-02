@@ -1,6 +1,7 @@
 import {
   FIVE_POINTS,
   HIGH_CARD_POINTS,
+  LOWEST_HIGH_CARD,
   NUMBER_OF_PLAYERS,
   RANKS,
   SUITS,
@@ -26,8 +27,7 @@ export const createDeck = (): Card[] => {
 
 // What a card is worth to the team that takes it
 export const cardPoints = ({ suit, rank }: Card): number => {
-  // 11 to 14 are J, Q, K and A
-  if (rank >= 10) return HIGH_CARD_POINTS;
+  if (rank >= LOWEST_HIGH_CARD) return HIGH_CARD_POINTS;
   if (rank === 5) return FIVE_POINTS;
   if (rank === 3 && suit === Suit.Spades) return THREE_OF_SPADES_POINTS;
   return 0;
@@ -38,7 +38,7 @@ export const sameCard = (a: Card, b: Card): boolean =>
   a.suit === b.suit && a.rank === b.rank;
 
 // Whether this card is among these cards
-export const holdsCard = (cards: Card[], card: Card): boolean =>
+export const includesCard = (cards: Card[], card: Card): boolean =>
   cards.some(held => sameCard(held, card));
 
 // Group the cards by suit, and order each suit from low to high. Returns a copy

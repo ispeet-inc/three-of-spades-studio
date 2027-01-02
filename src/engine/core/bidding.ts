@@ -11,9 +11,9 @@ import { nextSeat } from "../utils/cards";
 import type { AuctionCall, Seat } from "../types";
 
 // The lowest bid the next player can make
-export const lowestNextBid = (currentBid: number): number => {
-  const step = currentBid < LARGE_STEP_FROM ? SMALL_BID_STEP : LARGE_BID_STEP;
-  return currentBid + step;
+export const lowestNextBid = (bidToBeat: number): number => {
+  const step = bidToBeat < LARGE_STEP_FROM ? SMALL_BID_STEP : LARGE_BID_STEP;
+  return bidToBeat + step;
 };
 
 // Bids are multiples of 5 up to 200, and multiples of 10 above 200
@@ -22,9 +22,9 @@ const isMultipleOfStep = (amount: number): boolean => {
   return amount % step === 0;
 };
 
-// Whether a player may bid this amount when the current bid is currentBid
-export const isValidBid = (currentBid: number, amount: number): boolean => {
-  const isHighEnough = amount >= lowestNextBid(currentBid);
+// Whether a player may bid this amount when the bid to beat is bidToBeat
+export const isValidBid = (bidToBeat: number, amount: number): boolean => {
+  const isHighEnough = amount >= lowestNextBid(bidToBeat);
   const isWithinMaximum = amount <= MAX_BID;
   return isHighEnough && isWithinMaximum && isMultipleOfStep(amount);
 };

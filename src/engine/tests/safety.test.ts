@@ -6,15 +6,15 @@ import { applyMove, createGame, legalMoves } from "../core/game";
 import {
   allPass,
   card,
-  move,
+  playMoves,
   newGame,
   oneSuitEach,
   playRandomGame,
   randomMove,
-  reason,
+  outcomeOf,
   unwrap,
 } from "./testHelpers";
-import type { Game, Move, NewGameOptions, Seat } from "../types";
+import type { Card, Game, Move, NewGameOptions, Seat } from "../types";
 
 const deepFreeze = <T>(value: T): T => {
   if (value && typeof value === "object") {
@@ -26,10 +26,10 @@ const deepFreeze = <T>(value: T): T => {
 
 // applyMove takes a Move, but a server cannot trust what arrives
 const send = (game: Game, anything: unknown) =>
-  reason(applyMove(game, anything as Move));
+  outcomeOf(applyMove(game, anything as Move));
 
 const playing = () =>
-  move(allPass(oneSuitEach()), {
+  playMoves(allPass(oneSuitEach()), {
     type: MoveType.ChooseTrump,
     seat: 0,
     trump: Suit.Spades,
@@ -38,7 +38,7 @@ const playing = () =>
 
 describe("createGame", () => {
   const create = (options: unknown) =>
-    reason(createGame(options as NewGameOptions));
+    outcomeOf(createGame(options as NewGameOptions));
 
   it("rejects a bad seed", () => {
     for (const seed of [NaN, -1, 1.5, 2 ** 32, Infinity, "1", undefined]) {
@@ -77,6 +77,28 @@ describe("createGame", () => {
     const deck = createDeck().map(c => ({ ...c, extra: true }));
     const game = unwrap(createGame({ seed: 1, opener: 0, deck }));
     expect(Object.keys(game.hands[0][0]).sort()).toEqual(["rank", "suit"]);
+  });
+});
+
+describe("applyMove", () => {
+  it("keeps nothing but the suit and rank of a card in a move", () => {
+    const withExtra = (each: Card) => ({ ...each, extra: true });
+    const game = playMoves(
+      allPass(oneSuitEach()),
+      {
+        type: MoveType.ChooseTrump,
+        seat: 0,
+        trump: Suit.Spades,
+        teammateCard: withExtra(card(14, Suit.Hearts)),
+      },
+      {
+        type: MoveType.PlayCard,
+        seat: 0,
+        card: withExtra(card(14, Suit.Spades)),
+      }
+    );
+    expect(game.contract?.teammateCard).toEqual(card(14, Suit.Hearts));
+    expect(game.table[0].card).toEqual(card(14, Suit.Spades));
   });
 });
 
@@ -156,7 +178,7 @@ describe("applyMove rejects", () => {
   });
 
   it("a second pass", () => {
-    const game = move(newGame(), { type: MoveType.Pass, seat: 1 });
+    const game = playMoves(newGame(), { type: MoveType.Pass, seat: 1 });
     expect(send(game, { type: MoveType.Pass, seat: 1 })).toBe(
       Rejection.AlreadyPassed
     );
@@ -178,7 +200,7 @@ describe("applyMove rejects", () => {
         card: card(3, Suit.Hearts),
       })
     ).toBe(Rejection.CardNotInHand);
-    const after = move(game, {
+    const after = playMoves(game, {
       type: MoveType.PlayCard,
       seat: 0,
       card: card(14, Suit.Spades),
@@ -201,7 +223,7 @@ describe("the game", () => {
       const before = JSON.stringify(game);
       let next: Move;
       [next, seed] = randomMove(game, seed);
-      const after = move(game, deepFreeze(next));
+      const after = playMoves(game, deepFreeze(next));
       SEATS.forEach(seat => legalMoves(game, seat));
       send(game, { type: MoveType.Pass, seat: 0 });
       expect(JSON.stringify(game)).toBe(before);
@@ -216,14 +238,14 @@ describe("the game", () => {
     for (const each of moves) {
       const copy = JSON.parse(JSON.stringify(game)) as Game;
       expect(copy).toEqual(game);
-      game = move(copy, JSON.parse(JSON.stringify(each)) as Move);
+      game = playMoves(copy, JSON.parse(JSON.stringify(each)) as Move);
     }
     expect(game).toEqual(playRandomGame(newGame(12), 12).game);
   });
 
   it("is the same for the same seed and moves", () => {
     const first = playRandomGame(newGame(13, 2), 13);
-    expect(move(newGame(13, 2), ...first.moves)).toEqual(first.game);
+    expect(playMoves(newGame(13, 2), ...first.moves)).toEqual(first.game);
     expect(newGame(14, 2)).not.toEqual(newGame(13, 2));
   });
 
@@ -260,7 +282,7 @@ describe("legalMoves", () => {
   it("offers the next trick to every seat", () => {
     let game = playing();
     for (const seat of [0, 1, 2, 3] as const) {
-      game = move(game, legalMoves(game, seat)[0]);
+      game = playMoves(game, legalMoves(game, seat)[0]);
     }
     for (const seat of SEATS) {
       expect(legalMoves(game, seat)).toEqual([{ type: MoveType.NextTrick }]);

@@ -8,12 +8,12 @@ import {
   TRICKS_PER_GAME,
 } from "../rules";
 import { MoveType, Phase, Rejection } from "../types";
-import { currentBid, hasPassed, isValidBid, lowestNextBid } from "./bidding";
-import { createDeck, holdsCard, sameCard } from "../utils/cards";
-import { cutTwice, deal, shuffle } from "./deal";
-import { phaseOf, turnOf } from "./stages";
-import { playableCards } from "./tricks";
 import type { Game, Move, NewGameOptions, Result, Seat } from "../types";
+import { currentBid, hasPassed, isValidBid, lowestNextBid } from "./bidding";
+import { cutTwice, deal, shuffle } from "./deal";
+import { phaseOf, turnOf } from "./phases";
+import { playableCards } from "./tricks";
+import { createDeck, includesCard, sameCard } from "../utils/cards";
 import {
   copyCard,
   isDeck,
@@ -62,7 +62,8 @@ type MoveOf<T extends Move["type"]> = Extract<Move, { type: T }>;
 // Add the bid to the auction
 const bid = (game: Game, move: MoveOf<MoveType.Bid>): Result => {
   const { seat, amount } = move;
-  if (!isValidBid(currentBid(game.auction), amount)) {
+  const bidToBeat = currentBid(game.auction);
+  if (!isValidBid(bidToBeat, amount)) {
     return reject(Rejection.InvalidBid);
   }
   return accept({ ...game, auction: [...game.auction, { seat, amount }] });
@@ -86,7 +87,7 @@ const chooseTrump = (
   const teammateCard = copyCard(move.teammateCard);
 
   // Bid winners cannot pick a card they hold: they would be their own teammate
-  if (holdsCard(game.hands[seat], teammateCard)) {
+  if (includesCard(game.hands[seat], teammateCard)) {
     return reject(Rejection.TeammateCardInHand);
   }
   return accept({ ...game, contract: { trump, teammateCard } });
@@ -97,8 +98,8 @@ const playCard = (game: Game, move: MoveOf<MoveType.PlayCard>): Result => {
   const { seat } = move;
   const card = copyCard(move.card);
   const hand = game.hands[seat];
-  if (!holdsCard(hand, card)) return reject(Rejection.CardNotInHand);
-  if (!holdsCard(playableCards(hand, game.table), card)) {
+  if (!includesCard(hand, card)) return reject(Rejection.CardNotInHand);
+  if (!includesCard(playableCards(hand, game.table), card)) {
     return reject(Rejection.MustFollowSuit);
   }
 
@@ -143,6 +144,8 @@ export const applyMove = (game: Game, move: Move): Result => {
   if (phaseOf(game) !== PHASE_FOR_MOVE[move.type]) {
     return reject(Rejection.WrongPhase);
   }
+
+  // Any player may clear a full trick, so there is no turn to check
   if (move.type === MoveType.NextTrick) return nextTrick(game);
 
   // 2. Is it this seat's turn? A player who has passed gets no more turns in the
@@ -201,7 +204,7 @@ const candidateMoves = (game: Game, seat: Seat): Move[] => {
 };
 
 // Every move this seat is allowed to make now. It tries each one with applyMove,
-// so the two can never disagree. Any seat may make the NextTrick move
+// so it never offers a move that would be refused
 export const legalMoves = (game: Game, seat: Seat): Move[] => {
   if (!isSeat(seat)) return [];
   return candidateMoves(game, seat).filter(move => applyMove(game, move).ok);

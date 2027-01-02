@@ -1,8 +1,13 @@
-import { BID_WINNER_BONUS, MAX_BID, SEATS, WHITEWASH_BONUS } from "../rules";
+import {
+  BID_WINNER_BONUS,
+  SEATS,
+  TOTAL_CARD_POINTS,
+  WHITEWASH_BONUS,
+} from "../rules";
 import { Phase } from "../types";
 import { bidWinner, currentBid } from "./bidding";
-import { holdsCard, sameCard } from "../utils/cards";
-import { phaseOf } from "./stages";
+import { includesCard, sameCard } from "../utils/cards";
+import { phaseOf } from "./phases";
 import { completedTricks, trickPoints, trickWinner } from "./tricks";
 import type { Card, Game, Seat } from "../types";
 
@@ -44,7 +49,7 @@ export const teammateOf = (game: Game): Seat | null => {
 
   // If not, it is still in someone's hand
   for (const seat of SEATS) {
-    if (holdsCard(game.hands[seat], teammateCard)) return seat;
+    if (includesCard(game.hands[seat], teammateCard)) return seat;
   }
   return null;
 };
@@ -53,7 +58,7 @@ export const teammateOf = (game: Game): Seat | null => {
 export const isTeammateRevealed = (game: Game): boolean => {
   if (!game.contract) return false;
   const { teammateCard } = game.contract;
-  return holdsCard(cardsInPlayOrder(game), teammateCard);
+  return includesCard(cardsInPlayOrder(game), teammateCard);
 };
 
 // The card points each team has taken so far. All the points in a trick go to the
@@ -87,18 +92,18 @@ export const gameResult = (game: Game): GameResult | null => {
   // The bid is the number of card points the bidding team promised to take
   const bidMade = points.bidding >= bid;
   // A whitewash is when the bidding team takes every point in the deck
-  const whitewash = points.bidding === MAX_BID;
+  const whitewash = points.bidding === TOTAL_CARD_POINTS;
 
   const scores = SEATS.map(seat => {
     const isBidWinner = seat === winner;
     const isOnBiddingTeam = isBidWinner || seat === teammate;
 
-    // The bid failed: each defender scores the bid
-    if (!bidMade) return isOnBiddingTeam ? 0 : bid;
+    // Defenders score the bid, but only if it failed
+    if (!isOnBiddingTeam) return bidMade ? 0 : bid;
 
-    // The bid was made: each player on the bidding team scores the bid, plus
-    // any bonus
-    if (!isOnBiddingTeam) return 0;
+    // The bidding team scores nothing for a failed bid. For a made bid, each of
+    // them scores the bid, plus any bonus
+    if (!bidMade) return 0;
     let score = bid;
     if (isBidWinner) score += BID_WINNER_BONUS;
     if (whitewash) score += WHITEWASH_BONUS;

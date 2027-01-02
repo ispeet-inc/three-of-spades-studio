@@ -1,10 +1,11 @@
 // Shared by the engine tests. Not exported from the engine
-import { MoveType, Suit } from "../types";
-import { cardPoints, createDeck, sameCard } from "../utils/cards";
-import { cut } from "../core/deal";
+import { CARDS_PER_ROUND, DECK_SIZE, NUMBER_OF_PLAYERS, SUITS } from "../rules";
+import { MoveType, Phase, Suit } from "../types";
+import { cutTwice } from "../core/deal";
 import { applyMove, createGame, legalMoves } from "../core/game";
+import { phaseOf, turnOf } from "../core/phases";
+import { cardPoints, createDeck, nextSeat, sameCard } from "../utils/cards";
 import { randomBelow } from "../utils/random";
-import { turnOf } from "../core/stages";
 import type {
   Card,
   Game,
@@ -25,35 +26,66 @@ export const unwrap = (result: Result): Game => {
 export const newGame = (seed = 1, opener: Seat = 0): Game =>
   unwrap(createGame({ seed, opener }));
 
-export const move = (game: Game, ...moves: Move[]): Game =>
-  moves.reduce((next, each) => unwrap(applyMove(next, each)), game);
-
-export const reason = (result: Result): string =>
-  result.ok === false ? result.reason : "accepted";
-
-// The deck that, cut twice with this seed, deals the first 10 cards listed to
-// seat 0, the next to seat 1, and so on
-export const stackedDeck = (hands: Card[][], seed: number): Card[] => {
-  const wanted = [
-    ...hands.flatMap(hand => hand.slice(0, 4)),
-    ...hands.flatMap(hand => hand.slice(4, 8)),
-    ...hands.flatMap(hand => hand.slice(8, 10)),
-  ];
-  // Cuts only rotate a deck, so find how far and rotate back by as much
-  const [once, nextSeed] = cut(createDeck(), seed);
-  const [twice] = cut(once, nextSeed);
-  const offset = createDeck().findIndex(each => sameCard(each, twice[0]));
-  return wanted.map((_, i) => wanted[(i - offset + 40) % 40]);
+// Plays these moves one after the other. Throws if one is refused
+export const playMoves = (game: Game, ...moves: Move[]): Game => {
+  let next = game;
+  for (const move of moves) {
+    next = unwrap(applyMove(next, move));
+  }
+  return next;
 };
 
+// The reason a move was refused, or "accepted"
+export const outcomeOf = (result: Result): string =>
+  result.ok === false ? result.reason : "accepted";
+
+// The deck to pass to createGame, with this seed, to deal exactly these hands
+export const stackedDeck = (hands: Card[][], seed: number): Card[] => {
+  // The order the cards must be in when they are dealt, after the two cuts
+  const dealtOrder: Card[] = [];
+  let cardsTaken = 0;
+  for (const cardsThisRound of CARDS_PER_ROUND) {
+    for (const hand of hands) {
+      dealtOrder.push(...hand.slice(cardsTaken, cardsTaken + cardsThisRound));
+    }
+    cardsTaken += cardsThisRound;
+  }
+
+  // Cutting a deck only moves cards from the top to the bottom. Cut a new deck to
+  // find out how many cards the two cuts move
+  const newDeck = createDeck();
+  const [cutDeck] = cutTwice(newDeck, seed);
+  const cardsMoved = newDeck.findIndex(each => sameCard(each, cutDeck[0]));
+
+  // Move as many cards from the bottom to the top, so that the cuts undo it
+  const splitAt = DECK_SIZE - cardsMoved;
+  return [...dealtOrder.slice(splitAt), ...dealtOrder.slice(0, splitAt)];
+};
+
+// A new game in which each seat holds exactly these cards
 export const gameWithHands = (hands: Card[][], opener: Seat = 0): Game => {
   const seed = 7;
   const deck = stackedDeck(hands, seed);
   return unwrap(createGame({ seed, opener, deck }));
 };
 
+// One suit for each seat: spades, hearts, clubs, diamonds
 export const suitHands = (): Card[][] =>
-  [0, 10, 20, 30].map(start => createDeck().slice(start, start + 10));
+  SUITS.map(suit => createDeck().filter(each => each.suit === suit));
+
+// The same hands, but with these two cards swapped
+export const swapCards = (
+  hands: Card[][],
+  first: Card,
+  second: Card
+): Card[][] =>
+  hands.map(hand =>
+    hand.map(each => {
+      if (sameCard(each, first)) return second;
+      if (sameCard(each, second)) return first;
+      return each;
+    })
+  );
 
 // Seat 0 holds every spade, seat 1 every heart, and so on
 export const oneSuitEach = (opener: Seat = 0): Game =>
@@ -62,13 +94,13 @@ export const oneSuitEach = (opener: Seat = 0): Game =>
 // Everyone but the opener passes
 export const allPass = (game: Game): Game => {
   let next = game;
-  for (let i = 0; i < 3; i++) {
-    next = move(next, { type: MoveType.Pass, seat: turnOf(next) as Seat });
+  for (let i = 0; i < NUMBER_OF_PLAYERS - 1; i++) {
+    next = playMoves(next, { type: MoveType.Pass, seat: turnOf(next) as Seat });
   }
   return next;
 };
 
-// Passes half the time while bidding, so that auctions stay short
+// Passes at least half the time while bidding, so that auctions stay short
 export const randomMove = (
   game: Game,
   seed: number
@@ -85,65 +117,93 @@ export const randomMove = (
   return [moves[index], nextSeed];
 };
 
+// Plays random moves until the game is over
 export const playRandomGame = (
   game: Game,
   seed: number
 ): { game: Game; moves: Move[] } => {
   const moves: Move[] = [];
-  while (legalMoves(game, turnOf(game) ?? 0).length > 0) {
-    let next: Move;
-    [next, seed] = randomMove(game, seed);
-    moves.push(next);
-    game = move(game, next);
+  let current = game;
+  let nextSeed = seed;
+  while (phaseOf(current) !== Phase.GameOver) {
+    let move: Move;
+    [move, nextSeed] = randomMove(current, nextSeed);
+    current = playMoves(current, move);
+    moves.push(move);
     if (moves.length > 200) throw new Error("The game is stuck");
   }
-  return { game, moves };
+  return { game: current, moves };
+};
+
+const pointsIn = (cards: Card[]): number => {
+  let points = 0;
+  for (const each of cards) points += cardPoints(each);
+  return points;
+};
+
+// The whole deck in 10 tricks: five worth 40, one worth 30 and four worth 5
+const tricksByWorth = (): Card[][] => {
+  const deck = createDeck();
+  const tens = deck.filter(each => cardPoints(each) === 10);
+  const fives = deck.filter(each => cardPoints(each) === 5);
+  const zeros = deck.filter(each => cardPoints(each) === 0);
+
+  const tricks: Card[][] = [];
+  while (tens.length > 0) {
+    tricks.push(tens.splice(0, NUMBER_OF_PLAYERS));
+  }
+  // One card with points in each of these, and worthless cards for the rest
+  for (const pointCard of [card(3, Suit.Spades), ...fives]) {
+    tricks.push([pointCard, ...zeros.splice(0, NUMBER_OF_PLAYERS - 1)]);
+  }
+  return tricks;
+};
+
+// Who wins each trick, so that the bidding team takes exactly these points. Seat 0
+// wins tricks for the bidding team, and seat 1 wins the others
+const chooseWinners = (tricks: Card[][], taken: number): Seat[] => {
+  const winners: Seat[] = [];
+  let stillNeeded = taken;
+  for (const trick of tricks) {
+    const points = pointsIn(trick);
+    if (points <= stillNeeded) {
+      winners.push(0);
+      stillNeeded -= points;
+    } else {
+      winners.push(1);
+    }
+  }
+  if (stillNeeded !== 0) throw new Error(`Cannot take ${taken} points`);
+  return winners;
+};
+
+// Has this seat win the trick, by leading the best of these cards
+const playTrick = (cards: Card[], winner: Seat, trump: Suit): PlayedCard[] => {
+  // Any trump is better than any other card
+  const strength = (each: Card) => (each.suit === trump ? 100 : 0) + each.rank;
+  const bestFirst = [...cards].sort((a, b) => strength(b) - strength(a));
+
+  const trick: PlayedCard[] = [];
+  let seat = winner;
+  for (const each of bestFirst) {
+    trick.push({ seat, card: each });
+    seat = nextSeat(seat);
+  }
+  return trick;
 };
 
 // A finished game in which seat 0 bid `bid`, seat 2 is the teammate and their
 // team took `taken` points. taken must be 40a + 5b, or 30 more with the 3 of
 // Spades, with a up to 5 and b up to 4
 export const finishedGame = (bid: number, taken: number): Game => {
-  // Sort the deck by what the cards are worth
-  const deck = createDeck();
-  const zeros = deck.filter(each => cardPoints(each) === 0);
-  const tens = deck.filter(each => cardPoints(each) === 10);
-  const fives = deck.filter(each => cardPoints(each) === 5);
-  const threeOfSpades = card(3, Suit.Spades);
-
-  // Make 10 tricks: five worth 40, one worth 30 and four worth 5
-  const groups: Card[][] = [];
-  for (let i = 0; i < 20; i += 4) groups.push(tens.slice(i, i + 4));
-  [threeOfSpades, ...fives].forEach((each, i) => {
-    groups.push([each, ...zeros.slice(i * 3, i * 3 + 3)]);
-  });
-
-  // Seat 0 wins a trick whenever the bidding team still needs its points. Seat 1
-  // wins the others
-  let stillNeeded = taken;
-  const winners = groups.map((group): Seat => {
-    const worth = group.reduce((sum, each) => sum + cardPoints(each), 0);
-    if (worth > stillNeeded) return 1;
-    stillNeeded -= worth;
-    return 0;
-  });
-  if (stillNeeded !== 0) throw new Error(`Cannot take ${taken} points`);
-
   const trump = Suit.Hearts;
-  const strength = (each: Card) => (each.suit === trump ? 100 : 0) + each.rank;
-  const tricks = groups.map((group, i) => {
-    const winner = winners[i];
-    // The winner leads the best card of the four
-    return [...group]
-      .sort((a, b) => strength(b) - strength(a))
-      .map((each, turn) => ({
-        seat: ((winner + turn) % 4) as Seat,
-        card: each,
-      }));
-  });
-  const teammateCard = (
-    tricks.flat().find(played => played.seat === 2) as PlayedCard
-  ).card;
+  const cards = tricksByWorth();
+  const winners = chooseWinners(cards, taken);
+  const tricks = cards.map((each, i) => playTrick(each, winners[i], trump));
+
+  // Any card that seat 2 played makes seat 2 the teammate
+  const teammatePlayed = tricks[0].find(played => played.seat === 2);
+  const teammateCard = (teammatePlayed as PlayedCard).card;
 
   return {
     opener: 0,
