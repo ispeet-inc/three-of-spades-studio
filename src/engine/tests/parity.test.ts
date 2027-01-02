@@ -1,5 +1,5 @@
 // Plays the same cards and moves through the old reducer and the new engine
-import { Phase } from "../types";
+import { MoveType, Phase } from "../types";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   applyMove,
@@ -69,14 +69,14 @@ const startOld = (old: OldState, seed: number, opener: Seat): OldState => {
 
 const applyOld = (old: OldState, move: Move): OldState => {
   switch (move.type) {
-    case "bid":
+    case MoveType.Bid:
       return reducer(
         old,
         placeBid({ playerIndex: move.seat, bidAmount: move.amount })
       );
-    case "pass":
+    case MoveType.Pass:
       return reducer(old, passBid({ playerIndex: move.seat }));
-    case "chooseTrump":
+    case MoveType.ChooseTrump:
       return reducer(
         old,
         setBidAndTrump({
@@ -85,14 +85,14 @@ const applyOld = (old: OldState, move: Move): OldState => {
           teammateCard: toOld(move.teammateCard),
         })
       );
-    case "playCard": {
+    case MoveType.PlayCard: {
       const { hash } = toOld(move.card);
       const cardIndex = old.playerState.players[move.seat].hand.findIndex(
         card => card.hash === hash
       );
       return reducer(old, playCard({ playerIndex: move.seat, cardIndex }));
     }
-    case "nextTrick":
+    case MoveType.NextTrick:
       return reducer(old, startNewTrick());
   }
 };
