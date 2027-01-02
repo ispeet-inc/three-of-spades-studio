@@ -7,6 +7,7 @@ import {
   MAX_BID,
   minimumRaise,
   OPENING_BID,
+  SMALL_BID_STEP,
 } from "./bidding";
 import {
   NUMBER_OF_PLAYERS,
@@ -163,7 +164,7 @@ const candidateMoves = (game: Game, seat: Seat): Move[] => {
     case Phase.Bidding: {
       const moves: Move[] = [{ type: MoveType.Pass, seat }];
       const lowest = minimumRaise(currentBid(game.auction));
-      for (let amount = lowest; amount <= MAX_BID; amount += 5) {
+      for (let amount = lowest; amount <= MAX_BID; amount += SMALL_BID_STEP) {
         moves.push({ type: MoveType.Bid, seat, amount });
       }
       return moves;

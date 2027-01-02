@@ -7,19 +7,20 @@ import type { AuctionCall, Seat } from "../types";
 export const OPENING_BID = 165;
 export const MAX_BID = 250;
 
-const MIN_INCREMENT_BELOW_200 = 5;
-const MIN_INCREMENT_FROM_200 = 10;
+// Bids go up in small steps until they reach this bid, then in large steps
+const LARGE_STEP_FROM = 200;
+export const SMALL_BID_STEP = 5;
+const LARGE_BID_STEP = 10;
 
-// The lowest bid allowed after this one: 5 more below 200, 10 more from 200
+// The lowest bid allowed after this one: one step more
 export const minimumRaise = (bid: number): number => {
-  const increment =
-    bid < 200 ? MIN_INCREMENT_BELOW_200 : MIN_INCREMENT_FROM_200;
-  return bid + increment;
+  const step = bid < LARGE_STEP_FROM ? SMALL_BID_STEP : LARGE_BID_STEP;
+  return bid + step;
 };
 
-// Whether bids may stop here: multiples of 5 up to 200, then of 10
+// Whether this amount is on a step: a multiple of the step size that applies
 const isBidStep = (amount: number): boolean => {
-  const step = amount <= 200 ? MIN_INCREMENT_BELOW_200 : MIN_INCREMENT_FROM_200;
+  const step = amount <= LARGE_STEP_FROM ? SMALL_BID_STEP : LARGE_BID_STEP;
   return amount % step === 0;
 };
 
