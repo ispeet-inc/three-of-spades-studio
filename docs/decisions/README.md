@@ -6,6 +6,7 @@ One short file for each choice that is hard to undo.
 | --------------------------------------------------------------------------------- | -------- |
 | [0001: Phone play is designed for landscape first](0001-phone-landscape-first.md) | accepted |
 | [0002: Later games cut the deck](0002-cut-the-deck.md)                            | accepted |
+| [0003: Players see only their own view](0003-players-see-only-their-view.md)      | accepted |
 
 ## How to add one
 

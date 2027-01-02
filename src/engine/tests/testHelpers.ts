@@ -1,11 +1,18 @@
 // Shared by the engine tests. Not exported from the engine
-import { CARDS_PER_ROUND, DECK_SIZE, NUMBER_OF_PLAYERS, SUITS } from "../rules";
+import {
+  CARDS_PER_ROUND,
+  DECK_SIZE,
+  GAMES_PER_SERIES,
+  NUMBER_OF_PLAYERS,
+  SUITS,
+} from "../rules";
 import { MoveType, Phase, Suit } from "../types";
 import { cutTwice } from "../core/deal";
 import { applyMove, createGame, legalMoves } from "../core/game";
 import { phaseOf, turnOf } from "../core/phases";
 import { cardPoints, createDeck, nextSeat, sameCard } from "../utils/cards";
 import { randomBelow } from "../utils/random";
+import { createSeries, type Series, type SeriesResult } from "../core/series";
 import type {
   Card,
   Game,
@@ -26,6 +33,14 @@ export const unwrap = (result: Result): Game => {
 export const newGame = (seed = 1, opener: Seat = 0): Game =>
   unwrap(createGame({ seed, opener }));
 
+export const unwrapSeries = (result: SeriesResult): Series => {
+  if (result.ok === false) throw new Error(`Rejected: ${result.reason}`);
+  return result.series;
+};
+
+export const newSeries = (seed = 1, numberOfGames = GAMES_PER_SERIES): Series =>
+  unwrapSeries(createSeries({ seed, numberOfGames }));
+
 // Plays these moves one after the other. Throws if one is refused
 export const playMoves = (game: Game, ...moves: Move[]): Game => {
   let next = game;
@@ -36,7 +51,7 @@ export const playMoves = (game: Game, ...moves: Move[]): Game => {
 };
 
 // The reason a move was refused, or "accepted"
-export const outcomeOf = (result: Result): string =>
+export const outcomeOf = (result: Result | SeriesResult): string =>
   result.ok === false ? result.reason : "accepted";
 
 // The deck to pass to createGame, with this seed, to deal exactly these hands

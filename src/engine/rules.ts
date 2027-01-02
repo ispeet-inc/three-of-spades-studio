@@ -44,3 +44,6 @@ export const LARGE_BID_STEP = 10;
 export const BID_WINNER_BONUS = 20;
 // For both players on the bidding team, when they take every point
 export const WHITEWASH_BONUS = 50;
+
+// How many games a series usually has. createSeries takes any other number too
+export const GAMES_PER_SERIES = 4;

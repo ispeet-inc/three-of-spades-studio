@@ -97,7 +97,7 @@ export interface NewGameOptions {
   deck?: Card[];
 }
 
-// Why the engine refused a move or a new game
+// Why the engine refused a move, a new game or a new series
 export enum Rejection {
   BadSeed = "badSeed",
   BadOpener = "badOpener",
@@ -110,6 +110,10 @@ export enum Rejection {
   TeammateCardInHand = "teammateCardInHand",
   CardNotInHand = "cardNotInHand",
   MustFollowSuit = "mustFollowSuit",
+  // Only for a series
+  BadNumberOfGames = "badNumberOfGames",
+  GameNotOver = "gameNotOver",
+  SeriesOver = "seriesOver",
 }
 
 // The new game, or the reason nothing changed

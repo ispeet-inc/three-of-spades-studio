@@ -13,8 +13,33 @@ export {
   type GameResult,
   type TeamPoints,
 } from "./core/scoring";
+export {
+  applySeriesMove,
+  createSeries,
+  isSeriesOver,
+  seriesResults,
+  seriesTotals,
+  seriesWinners,
+  startNextGame,
+  type NewSeriesOptions,
+  type Series,
+  type SeriesResult,
+} from "./core/series";
 export { phaseOf, turnOf } from "./core/phases";
 export { completedTricks, trickWinner } from "./core/tricks";
-export { MAX_BID, NUMBER_OF_PLAYERS, OPENING_BID, SEATS, SUITS } from "./rules";
+export {
+  playerView,
+  seriesView,
+  type PlayerView,
+  type SeriesView,
+} from "./core/view";
+export {
+  GAMES_PER_SERIES,
+  MAX_BID,
+  NUMBER_OF_PLAYERS,
+  OPENING_BID,
+  SEATS,
+  SUITS,
+} from "./rules";
 export { MoveType, Phase, Rejection, Suit } from "./types";
 export type * from "./types";
