@@ -1,18 +1,18 @@
-import { LoopRejection, Step } from "../types";
 import { describe, expect, it } from "vitest";
 import { greedyBot, randomBot, type Bot } from "../../bots";
 import {
   createDeck,
   createSeries,
+  GAMES_PER_SERIES,
+  MoveType,
+  Phase,
   randomBelow,
+  Rejection,
   SEATS,
+  Suit,
   type Card,
   type Move,
   type Seat,
-  Phase,
-  MoveType,
-  Rejection,
-  Suit,
 } from "../../engine";
 import {
   card,
@@ -25,11 +25,13 @@ import {
   TIMINGS as APP_TIMINGS,
 } from "../../utils/constants";
 import { createLoop, TIMINGS } from "..";
+import { LoopRejection, PERSON, ProblemSource, Step } from "../types";
 import type { Loop, LoopOptions, Player, Problem } from "../types";
 import { fakeClock } from "./fakeClock";
 
-const PEOPLE: Player[] = SEATS.map(() => "person");
+const PEOPLE: Player[] = SEATS.map(() => PERSON);
 const GREEDY: Player[] = SEATS.map(() => greedyBot);
+const ONE_PERSON: Player[] = [PERSON, greedyBot, greedyBot, greedyBot];
 
 // A loop on a fake clock, which also collects what went wrong
 const start = (options: Partial<LoopOptions> = {}) => {
@@ -37,7 +39,7 @@ const start = (options: Partial<LoopOptions> = {}) => {
   const problems: Problem[] = [];
   const created = createLoop({
     seed: 1,
-    length: 4,
+    numberOfGames: GAMES_PER_SERIES,
     seats: PEOPLE,
     clock: time.clock,
     onError: problem => problems.push(problem),
@@ -64,34 +66,43 @@ const runTo = (run: Running, step: Step) => {
   for (let i = 0; i < 2000; i++) {
     const view = run.loop.view(0);
     if (view.step === step) return;
-    if (view.step === Step.ContractShown) run.loop.next(0);
-    else if (view.step === Step.Turn && run.pending() === 0) act(run.loop);
-    // A person's bid: pass, so that the auction ends
-    else if (view.step === Step.Turn && view.game.phase === Phase.Bidding) {
-      const { seat, moves } = onTurn(run.loop).game;
-      const pass = moves.find(move => move.type === MoveType.Pass) as Move;
-      if (run.loop.move(seat, pass).ok === false) run.tick();
-    } else run.tick();
+
+    const isWaitingForMoveOn = view.step === Step.ContractShown;
+    const isTurn = view.step === Step.Turn;
+    // With no timer running, the loop can only be waiting for a person
+    const isPersonsTurn = isTurn && run.pending() === 0;
+    const isBidding = isTurn && view.game.phase === Phase.Bidding;
+
+    if (isWaitingForMoveOn) {
+      run.loop.next(0);
+    } else if (isPersonsTurn) {
+      act(run.loop);
+    } else if (isBidding) {
+      // Pass, so that the auction ends. This is refused if it is a bot's turn
+      const { seat } = onTurn(run.loop).game;
+      const passed = run.loop.move(seat, { type: MoveType.Pass, seat });
+      if (passed.ok === false) run.tick();
+    } else {
+      run.tick();
+    }
   }
   throw new Error(`Never reached ${step}`);
 };
 
 // Seat 0 is dealt every spade, so wins every trick with spades as trumps
-const startWhitewash = (length: LoopOptions["length"]) => {
+const startWhitewash = (numberOfGames: number) => {
   const seed = 3;
   const [, dealSeed] = randomBelow(seed, SEATS.length);
-  return start({ seed, length, deck: stackedDeck(suitHands(), dealSeed) });
+  const deck = stackedDeck(suitHands(), dealSeed);
+  return start({ seed, numberOfGames, deck });
 };
 
 // Has seat 0 win the auction and then every trick
 const playWhitewash = (run: Running) => {
   run.advance(TIMINGS.dealing);
   while (run.loop.view(0).game.phase === Phase.Bidding) {
-    if (run.loop.view(0).step !== Step.Turn) break;
-    act(
-      run.loop,
-      run.loop.view(0).game.turn === 0 ? MoveType.Bid : MoveType.Pass
-    );
+    const isSeat0 = run.loop.view(0).game.turn === 0;
+    act(run.loop, isSeat0 ? MoveType.Bid : MoveType.Pass);
   }
   runTo(run, Step.Whitewash);
 };
@@ -138,15 +149,16 @@ describe("the steps", () => {
 
     runTo(watch(start({ seats: GREEDY })), Step.Finished);
     runTo(watch(start()), Step.Finished);
-    for (const length of [1, 4] as const) {
-      const run = watch(startWhitewash(length));
+    for (const numberOfGames of [1, 2]) {
+      const run = watch(startWhitewash(numberOfGames));
       playWhitewash(run);
       runTo(run, Step.Finished);
     }
 
-    const allowed = Object.entries(NEXT_STEPS).flatMap(([step, next]) =>
-      next.map(to => `${step} > ${to}`)
-    );
+    const allowed: string[] = [];
+    for (const [step, nextSteps] of Object.entries(NEXT_STEPS)) {
+      for (const nextStep of nextSteps) allowed.push(`${step} > ${nextStep}`);
+    }
     expect([...seen].sort()).toEqual(allowed.sort());
   });
 });
@@ -171,7 +183,7 @@ describe("a series of bots", () => {
   });
 
   it("lasts as long as each step does today", () => {
-    const run = start({ seats: GREEDY, length: 1 });
+    const run = start({ seats: GREEDY, numberOfGames: 1 });
     const waits: string[] = [];
     while (run.loop.view(0).step !== Step.Finished) {
       const { step, game } = run.loop.view(0);
@@ -209,18 +221,19 @@ describe("a series of bots", () => {
 
 describe("a series with people", () => {
   it("plays all 4 games", () => {
-    const run = start({ seats: ["person", greedyBot, greedyBot, greedyBot] });
-    let games = 0;
-    while (run.loop.view(0).step !== Step.Finished) {
-      runTo(run, games === 3 ? Step.Finished : Step.GameSummary);
-      if (++games < 4) expect(run.loop.next(0)).toEqual({ ok: true });
+    const run = start({ seats: ONE_PERSON });
+    for (let game = 1; game < GAMES_PER_SERIES; game++) {
+      runTo(run, Step.GameSummary);
+      expect(run.loop.view(0).gameNumber).toBe(game);
+      expect(run.loop.next(0)).toEqual({ ok: true });
     }
+    runTo(run, Step.Finished);
     expect(run.loop.view(0).results).toHaveLength(4);
     expect(run.problems).toEqual([]);
   });
 
   it("waits on the contract until a person moves on", () => {
-    const run = start({ seats: ["person", greedyBot, greedyBot, greedyBot] });
+    const run = start({ seats: ONE_PERSON });
     runTo(run, Step.ContractShown);
     expect(run.pending()).toBe(0);
     expect(run.loop.next(1)).toEqual({
@@ -367,13 +380,13 @@ describe("a refused move", () => {
       run,
       turn,
       { type: MoveType.Bid, seat: turn, amount: 1 },
-      Rejection.BidTooLow
+      Rejection.InvalidBid
     );
     expect(run.loop.view(other).game.moves).toEqual([]);
   });
 
   it("is one from a bot's seat, or before the trick is cleared", () => {
-    const bots = start({ seats: ["person", greedyBot, greedyBot, greedyBot] });
+    const bots = start({ seats: ONE_PERSON });
     refused(
       bots,
       1,
@@ -454,7 +467,7 @@ describe("a failing bot", () => {
       while (run.loop.view(0).step !== Step.Finished) run.tick();
       expect(run.loop.view(0).results).toHaveLength(4);
       expect(run.problems.length).toBeGreaterThan(100);
-      expect(run.problems[0]).toMatchObject({ source: "bot" });
+      expect(run.problems[0]).toMatchObject({ source: ProblemSource.Bot });
     }
   });
 
@@ -472,7 +485,7 @@ describe("a failing bot", () => {
 
 describe("a listener", () => {
   it("that throws stops neither the game nor the others", () => {
-    const run = start({ seats: GREEDY, length: 1 });
+    const run = start({ seats: GREEDY, numberOfGames: 1 });
     let told = 0;
     run.loop.subscribe(() => {
       throw new Error("broken");
@@ -480,7 +493,7 @@ describe("a listener", () => {
     run.loop.subscribe(() => told++);
     while (run.loop.view(0).step !== Step.Finished) run.tick();
     expect(told).toBe(run.problems.length);
-    expect(run.problems[0]).toMatchObject({ source: "listener" });
+    expect(run.problems[0]).toMatchObject({ source: ProblemSource.Listener });
   });
 
   it("may move as soon as it is told", () => {
@@ -521,7 +534,7 @@ describe("what comes out", () => {
   it("is a seat's view, the step and the time left", () => {
     expect(Object.keys(start().loop.view(0)).sort()).toEqual(
       [
-        "length",
+        "numberOfGames",
         "gameNumber",
         "results",
         "totals",
@@ -539,7 +552,7 @@ describe("a new loop", () => {
     const why = (options: object) => {
       const created = createLoop({
         seed: 1,
-        length: 4,
+        numberOfGames: GAMES_PER_SERIES,
         seats: PEOPLE,
         clock: fakeClock().clock,
         ...options,
@@ -548,12 +561,12 @@ describe("a new loop", () => {
     };
     expect(why({ seats: [greedyBot] })).toBe(LoopRejection.BadSeats);
     expect(why({ seed: -1 })).toBe(Rejection.BadSeed);
-    expect(why({ length: 3 })).toBe(Rejection.BadLength);
+    expect(why({ numberOfGames: 0 })).toBe(Rejection.BadNumberOfGames);
     expect(why({ deck: createDeck().slice(1) })).toBe(Rejection.BadDeck);
   });
 
   it("can cut the last game's cards", () => {
-    const first = start({ seats: GREEDY, length: 1 });
+    const first = start({ seats: GREEDY, numberOfGames: 1 });
     while (first.loop.view(0).step !== Step.Finished) first.tick();
     const deck: Card[] = first.loop
       .view(0)
@@ -561,7 +574,7 @@ describe("a new loop", () => {
       .map(played => played.card);
     const second = start({ deck, seed: 2 });
     const expected = unwrapSeries(
-      createSeries({ seed: 2, length: 4, deck })
+      createSeries({ seed: 2, numberOfGames: GAMES_PER_SERIES, deck })
     ).game;
     expect(SEATS.map(seat => second.loop.view(seat).game.hand)).toEqual(
       expected.hands
