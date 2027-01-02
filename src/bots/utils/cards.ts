@@ -1,76 +1,111 @@
-// Questions about cards that the bots ask. Where cards tie, the first one in
-// the list wins
-import { cardPoints, createDeck, sameCard, SUITS } from "../../engine";
-import type { Card, Suit } from "../../engine";
+// Questions about cards that the bots ask. When two cards are equally good, the first
+// one in the list is returned
+import {
+  cardPoints,
+  createDeck,
+  DECK_SIZE,
+  includesCard,
+  SUITS,
+} from "../../engine";
+import type { Card, Rank, Suit } from "../../engine";
 
-export const CARDS_PER_SUIT = createDeck().length / SUITS.length;
+export const ACE: Rank = 14;
+export const KING: Rank = 13;
+export const QUEEN: Rank = 12;
 
-// Whether the card is in the list
-export const holds = (cards: Card[], card: Card) =>
-  cards.some(each => sameCard(each, card));
+export const CARDS_PER_SUIT = DECK_SIZE / SUITS.length;
 
 // The cards of one suit
-export const ofSuit = (cards: Card[], suit: Suit) =>
+export const cardsOfSuit = (cards: Card[], suit: Suit): Card[] =>
   cards.filter(card => card.suit === suit);
 
+// The first card that no other card in the list is better than
+const bestCard = (
+  cards: Card[],
+  isBetter: (card: Card, than: Card) => boolean
+): Card => {
+  let best = cards[0];
+  for (const card of cards) {
+    if (isBetter(card, best)) best = card;
+  }
+  return best;
+};
+
 // The card with the lowest rank
-export const lowestRanked = (cards: Card[]) =>
-  cards.reduce((low, card) => (card.rank < low.rank ? card : low));
+export const lowestRanked = (cards: Card[]): Card =>
+  bestCard(cards, (card, than) => card.rank < than.rank);
 
 // The card with the highest rank
-export const highestRanked = (cards: Card[]) =>
-  cards.reduce((high, card) => (card.rank > high.rank ? card : high));
+export const highestRanked = (cards: Card[]): Card =>
+  bestCard(cards, (card, than) => card.rank > than.rank);
 
-// Fewest points, then lowest rank
-export const leastValuable = (cards: Card[]) =>
-  cards.reduce((least, card) => {
-    const difference = cardPoints(card) - cardPoints(least);
-    return difference < 0 || (difference === 0 && card.rank < least.rank)
-      ? card
-      : least;
+// The card that costs the least to lose: the fewest points, then the lowest rank
+export const cheapest = (cards: Card[]): Card =>
+  bestCard(cards, (card, than) => {
+    const points = cardPoints(card);
+    const pointsToBeat = cardPoints(than);
+    if (points === pointsToBeat) return card.rank < than.rank;
+    return points < pointsToBeat;
   });
 
-// Most points, then lowest rank
-export const mostPoints = (cards: Card[]) =>
-  cards.reduce((most, card) => {
-    const difference = cardPoints(card) - cardPoints(most);
-    return difference > 0 || (difference === 0 && card.rank < most.rank)
-      ? card
-      : most;
+// The card with the most points, then the lowest rank
+export const mostPoints = (cards: Card[]): Card =>
+  bestCard(cards, (card, than) => {
+    const points = cardPoints(card);
+    const pointsToBeat = cardPoints(than);
+    if (points === pointsToBeat) return card.rank < than.rank;
+    return points > pointsToBeat;
   });
 
-// The least valuable card outside the suit, or of the hand if it is all one suit
-export const leastValuableAvoiding = (hand: Card[], suit: Suit) => {
-  const others = hand.filter(card => card.suit !== suit);
-  return leastValuable(others.length ? others : hand);
+// The cheapest card of any other suit. If the hand has only this suit, the cheapest
+// card of the hand
+export const cheapestOutsideSuit = (hand: Card[], suit: Suit): Card => {
+  const otherCards = hand.filter(card => card.suit !== suit);
+  return cheapest(otherCards.length > 0 ? otherCards : hand);
 };
 
-// The cards that are neither in the hand nor seen
-export const unseenCards = (hand: Card[], seen: Card[]) =>
-  createDeck().filter(card => !holds(hand, card) && !holds(seen, card));
-
-// Whether no unseen card of the same suit ranks higher
-export const isUnbeatable = (card: Card, hand: Card[], seen: Card[]) =>
-  !unseenCards(hand, seen).some(
-    other => other.suit === card.suit && other.rank > card.rank
+// The cards that other players may still hold: not in this hand, and not seen yet
+const unseenCards = (hand: Card[], seenCards: Card[]): Card[] =>
+  createDeck().filter(
+    card => !includesCard(hand, card) && !includesCard(seenCards, card)
   );
 
-// Cards that cannot win: more higher cards are unseen than the hand has lower
-// cards to give up first
-export const unwinnableCards = (hand: Card[], suit: Suit, seen: Card[]) => {
-  const held = ofSuit(hand, suit);
-  const unseen = ofSuit(unseenCards(hand, seen), suit);
-  return held.filter(
-    card =>
-      unseen.filter(other => other.rank > card.rank).length >
-      held.filter(other => other.rank < card.rank).length
-  );
+// Whether nobody else can hold a higher card of the same suit
+export const isUnbeatable = (
+  card: Card,
+  hand: Card[],
+  seenCards: Card[]
+): boolean => {
+  const unseenOfSuit = cardsOfSuit(unseenCards(hand, seenCards), card.suit);
+  return !unseenOfSuit.some(unseen => unseen.rank > card.rank);
 };
 
-// The unwinnable card with the most points, or else the least valuable card
-export const bestToGiveAway = (hand: Card[], suit: Suit, seen: Card[]) => {
-  const unwinnable = unwinnableCards(hand, suit, seen);
-  return unwinnable.length
+// The cards of a suit that this hand should not expect to win a trick with. Each
+// higher card that others hold can be drawn out by giving up one lower card. So a
+// card cannot win if there are more higher cards out there than lower cards here
+export const unwinnableCards = (
+  hand: Card[],
+  suit: Suit,
+  seenCards: Card[]
+): Card[] => {
+  const suitCards = cardsOfSuit(hand, suit);
+  const unseenOfSuit = cardsOfSuit(unseenCards(hand, seenCards), suit);
+  return suitCards.filter(card => {
+    const higherElsewhere = unseenOfSuit.filter(each => each.rank > card.rank);
+    const lowerHere = suitCards.filter(each => each.rank < card.rank);
+    return higherElsewhere.length > lowerHere.length;
+  });
+};
+
+// The card of a suit to give to a partner who wins the trick: the most points that
+// this hand could not win itself. If there are none, the cheapest card
+export const bestToGiveAway = (
+  hand: Card[],
+  suit: Suit,
+  seenCards: Card[]
+): Card => {
+  const unwinnable = unwinnableCards(hand, suit, seenCards);
+  return unwinnable.length > 0
     ? mostPoints(unwinnable)
-    : leastValuable(ofSuit(hand, suit));
+    : cheapest(cardsOfSuit(hand, suit));
 };

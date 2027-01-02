@@ -1,78 +1,96 @@
-import {
-  currentBid,
-  MAX_BID,
-  randomBelow,
-  SUITS,
-  Phase,
-  MoveType,
-} from "../engine";
-import type { Card, Move, PlayerView } from "../engine";
-import { ofSuit } from "./utils/cards";
+// The random bot: it picks its moves by chance, out of the moves that are allowed
+import { currentBid, MoveType, Phase, randomBelow, SUITS } from "../engine";
+import type { Move, PlayerView } from "../engine";
 import type { Bot } from "./types";
+import { cardsOfSuit } from "./utils/cards";
 
-// A legal move by chance: it passes half the time, and cuts half the time when
-// it can
-export const randomBot: Bot = (view, seed) => {
-  if (!view.moves.length) throw new Error("This seat has no move to make");
+// How far above the current bid the bot goes when it raises by more than it must
+const LARGE_RAISE = 10;
 
-  const below = (limit: number) => {
-    let value: number;
-    [value, seed] = randomBelow(seed, limit);
+// Makes the random choices of one turn, each with a new seed
+interface Chance {
+  // Heads or tails
+  flipCoin: () => boolean;
+  // Any one of these
+  pickOne: <T>(items: readonly T[]) => T;
+  // The seed to use after this turn
+  nextSeed: () => number;
+}
+
+const startChance = (firstSeed: number): Chance => {
+  let seed = firstSeed;
+  const below = (limit: number): number => {
+    const [value, nextSeed] = randomBelow(seed, limit);
+    seed = nextSeed;
     return value;
   };
-  const pick = <T>(items: T[]) => items[below(items.length)];
-
-  return [choose(view, below, pick), seed];
+  return {
+    flipCoin: () => below(2) === 0,
+    pickOne: items => items[below(items.length)],
+    nextSeed: () => seed,
+  };
 };
 
-// A move by chance for whichever phase the game is in
-const choose = (
-  view: PlayerView,
-  below: (limit: number) => number,
-  pick: <T>(items: T[]) => T
-): Move => {
-  const { seat, hand, moves } = view;
+// Pass half the time. If not, make the lowest bid, or sometimes a larger raise
+const chooseBid = (view: PlayerView, chance: Chance): Move => {
+  const pass: Move = { type: MoveType.Pass, seat: view.seat };
+  // The bids in a view go from low to high, so the first one is the lowest
+  const bids = view.moves.filter(move => move.type === MoveType.Bid);
+  if (bids.length === 0) return pass;
+  if (chance.flipCoin()) return pass;
 
+  const lowestBid = bids[0];
+  const largerAmount = currentBid(view.auction) + LARGE_RAISE;
+  const largerBid = bids.find(move => move.amount === largerAmount);
+  if (largerBid && chance.flipCoin()) return largerBid;
+  return lowestBid;
+};
+
+// Any trump, and then any teammate card that is allowed
+const chooseTrump = (view: PlayerView, chance: Chance): Move => {
+  const trump = chance.pickOne(SUITS);
+  const movesWithTrump = view.moves.filter(
+    move => move.type === MoveType.ChooseTrump && move.trump === trump
+  );
+  return chance.pickOne(movesWithTrump);
+};
+
+// Any card that is allowed. Without a card of the running suit, half the time it is
+// a trump
+const chooseCard = (view: PlayerView, chance: Chance): Move => {
+  const { hand, table, contract } = view;
+  const moves = view.moves.filter(move => move.type === MoveType.PlayCard);
+  const isLeading = table.length === 0;
+  if (isLeading || !contract) return chance.pickOne(moves);
+
+  const runningSuit = table[0].card.suit;
+  const canFollow = cardsOfSuit(hand, runningSuit).length > 0;
+  if (canFollow) return chance.pickOne(moves);
+
+  const trumpMoves = moves.filter(move => move.card.suit === contract.trump);
+  const playsTrump = trumpMoves.length > 0 && chance.flipCoin();
+  return chance.pickOne(playsTrump ? trumpMoves : moves);
+};
+
+// The move for the phase the game is in
+const chooseMove = (view: PlayerView, chance: Chance): Move => {
+  if (view.moves.length === 0) throw new Error("This seat has no move to make");
   switch (view.phase) {
-    case Phase.Bidding: {
-      const pass: Move = { type: MoveType.Pass, seat };
-      const bids = moves.flatMap(move =>
-        move.type === MoveType.Bid ? [move] : []
-      );
-      if (!bids.length || below(2) === 0) return pass;
-      // The smallest raise, or else 10 more where that is allowed
-      const bid = currentBid(view.auction);
-      if (bid + 10 > MAX_BID || below(2) !== 0) return bids[0];
-      return bids.find(move => move.amount === bid + 10) ?? bids[0];
-    }
-    case Phase.ChoosingTrump: {
-      const trump = pick([...SUITS]);
-      const named = moves.filter(
-        move => move.type === MoveType.ChooseTrump && move.trump === trump
-      );
-      return pick(named);
-    }
-    case Phase.Playing: {
-      const card = chooseCard(view, hand, below, pick);
-      return { type: MoveType.PlayCard, seat, card };
-    }
-    default:
-      return moves[0];
+    case Phase.Bidding:
+      return chooseBid(view, chance);
+    case Phase.ChoosingTrump:
+      return chooseTrump(view, chance);
+    case Phase.Playing:
+      return chooseCard(view, chance);
+    case Phase.TrickDone:
+    case Phase.GameOver:
+      // The only move here is to clear the trick
+      return view.moves[0];
   }
 };
 
-// A card by chance from those that may be played
-const chooseCard = (
-  view: PlayerView,
-  hand: Card[],
-  below: (limit: number) => number,
-  pick: <T>(items: T[]) => T
-): Card => {
-  const led = view.table[0]?.card.suit;
-  if (!led) return pick(hand);
-  const following = ofSuit(hand, led);
-  if (following.length) return pick(following);
-
-  const trumps = view.contract ? ofSuit(hand, view.contract.trump) : [];
-  return trumps.length && below(2) === 0 ? pick(trumps) : pick(hand);
+export const randomBot: Bot = (view, seed) => {
+  const chance = startChance(seed);
+  const move = chooseMove(view, chance);
+  return [move, chance.nextSeed()];
 };

@@ -1,9 +1,10 @@
 // Where the game is now. It is worked out from what has happened, never stored
+import { NUMBER_OF_PLAYERS, TRICKS_PER_GAME } from "../rules";
 import { Phase } from "../types";
-import { NUMBER_OF_PLAYERS, nextSeat, TRICKS_PER_GAME } from "../utils/cards";
+import { nextSeat } from "../utils/cards";
 import { bidWinner, nextBidder } from "./bidding";
 import { trickWinner } from "./tricks";
-import type { Game, Seat } from "../types";
+import type { Contract, Game, Seat } from "../types";
 
 // What the game is waiting for
 export const phaseOf = (game: Game): Phase => {
@@ -28,14 +29,17 @@ const nextToPlay = (game: Game): Seat => {
   }
 
   // The opener leads the first trick
-  if (!game.contract || game.tricks.length === 0) return game.opener;
+  if (game.tricks.length === 0) return game.opener;
 
-  // The winner of a trick leads the next one
+  // The winner of a trick leads the next one. There is always a contract here,
+  // as no card can be played before the trump is chosen
+  const { trump } = game.contract as Contract;
   const lastTrick = game.tricks[game.tricks.length - 1];
-  return trickWinner(lastTrick, game.contract.trump);
+  return trickWinner(lastTrick, trump);
 };
 
-// The seat that has to act, or null when no particular seat does
+// Whose turn it is. Null when a full trick is on the table or the game is over, as
+// the game is not waiting for any one player then
 export const turnOf = (game: Game): Seat | null => {
   switch (phaseOf(game)) {
     case Phase.Bidding:
