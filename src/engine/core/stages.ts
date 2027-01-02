@@ -1,8 +1,9 @@
 // Where the game is now. It is worked out from what has happened, never stored
+import { Phase } from "../types";
 import { NUMBER_OF_PLAYERS, nextSeat, TRICKS_PER_GAME } from "../utils/cards";
 import { bidWinner, nextBidder } from "./bidding";
 import { trickWinner } from "./tricks";
-import type { Game, Phase, Seat } from "../types";
+import type { Game, Seat } from "../types";
 
 // What the game is waiting for
 export const phaseOf = (game: Game): Phase => {
@@ -11,11 +12,11 @@ export const phaseOf = (game: Game): Phase => {
   const isLastTrickDone = game.tricks.length === TRICKS_PER_GAME;
   const isTableFull = game.table.length === NUMBER_OF_PLAYERS;
 
-  if (!isBiddingOver) return "bidding";
-  if (!isTrumpChosen) return "choosingTrump";
-  if (isLastTrickDone) return "gameOver";
-  if (isTableFull) return "trickDone";
-  return "playing";
+  if (!isBiddingOver) return Phase.Bidding;
+  if (!isTrumpChosen) return Phase.ChoosingTrump;
+  if (isLastTrickDone) return Phase.GameOver;
+  if (isTableFull) return Phase.TrickDone;
+  return Phase.Playing;
 };
 
 // The seat that plays the next card
@@ -37,14 +38,14 @@ const nextToPlay = (game: Game): Seat => {
 // The seat that has to act, or null when no particular seat does
 export const turnOf = (game: Game): Seat | null => {
   switch (phaseOf(game)) {
-    case "bidding":
+    case Phase.Bidding:
       return nextBidder(game.auction);
-    case "choosingTrump":
+    case Phase.ChoosingTrump:
       return bidWinner(game.auction);
-    case "playing":
+    case Phase.Playing:
       return nextToPlay(game);
-    case "trickDone":
-    case "gameOver":
+    case Phase.TrickDone:
+    case Phase.GameOver:
       return null;
   }
 };

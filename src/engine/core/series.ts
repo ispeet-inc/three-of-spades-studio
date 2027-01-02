@@ -1,3 +1,4 @@
+import { Phase } from "../types";
 import { NUMBER_OF_PLAYERS, nextSeat, SEATS } from "../utils/cards";
 import { applyMove, createGame } from "./game";
 import { randomBelow } from "../utils/random";
@@ -82,7 +83,7 @@ export const seriesWinners = (series: Series): Seat[] => {
 // The next seat opens, with the last game's cards cut. The finished game's
 // nextSeed seeds the deal
 export const startNextGame = (series: Series): SeriesResult => {
-  if (phaseOf(series.game) !== "gameOver") return reject("gameNotOver");
+  if (phaseOf(series.game) !== Phase.GameOver) return reject("gameNotOver");
   if (isSeriesOver(series)) return reject("seriesOver");
 
   const created = createGame({

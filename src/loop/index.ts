@@ -10,5 +10,6 @@
 // utils/     how long each timer and pause lasts
 // tests/     tests and a clock they can move by hand
 export { createLoop } from "./loop";
+export { Step } from "./types";
 export type * from "./types";
 export { TIMINGS } from "./utils/timings";

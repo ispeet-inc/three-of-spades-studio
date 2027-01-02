@@ -1,3 +1,4 @@
+import { Phase } from "../types";
 import { describe, expect, it } from "vitest";
 import { bidWinner } from "../core/bidding";
 import { sameCard, SEATS, sortCards } from "../utils/cards";
@@ -15,7 +16,7 @@ import {
   unwrapSeries,
 } from "./testHelpers";
 import { phaseOf, turnOf } from "../core/stages";
-import type { Card, Game, Move, Phase, Seat } from "../types";
+import type { Card, Game, Move, Seat } from "../types";
 import { playerView, seriesView } from "../core/view";
 
 interface Step {
@@ -33,7 +34,7 @@ const randomSeries = (seed: number): Step[] => {
   let moveSeed = seed;
   const steps: Step[] = [{ series, dealt, moves }];
   for (;;) {
-    if (phaseOf(series.game) === "gameOver") {
+    if (phaseOf(series.game) === Phase.GameOver) {
       const next = startNextGame(series);
       if (next.ok === false) return steps;
       series = next.series;
@@ -133,10 +134,10 @@ describe("a view", () => {
 
     // The swaps really happened, including ones that change who the teammate is
     for (const phase of [
-      "bidding",
-      "choosingTrump",
-      "playing",
-      "trickDone",
+      Phase.Bidding,
+      Phase.ChoosingTrump,
+      Phase.Playing,
+      Phase.TrickDone,
     ] as const) {
       expect(swaps[phase]).toBeGreaterThan(50);
     }
@@ -178,9 +179,9 @@ describe("a view", () => {
         expect(view.hand).toEqual(game.hands[seat]);
         expect(view.cardCounts).toEqual(game.hands.map(hand => hand.length));
         expect(view.moves.length > 0).toBe(
-          turnOf(game) === seat || view.phase === "trickDone"
+          turnOf(game) === seat || view.phase === Phase.TrickDone
         );
-        if (view.phase === "gameOver") {
+        if (view.phase === Phase.GameOver) {
           expect(view.points.reduce((a, b) => a + b)).toBe(250);
         }
       }
@@ -205,7 +206,7 @@ describe("a view", () => {
   it("gives the result only when the game is over", () => {
     for (const { series } of randomSeries(3)) {
       const view = seriesView(series, 2);
-      const over = view.game.phase === "gameOver";
+      const over = view.game.phase === Phase.GameOver;
       expect(view.game.result !== null).toBe(over);
       expect(view.results).toHaveLength(view.gameNumber - (over ? 0 : 1));
       if (over) expect(view.game.teammate).toBe(view.game.result?.teammate);

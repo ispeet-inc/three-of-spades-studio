@@ -5,6 +5,7 @@ import {
   MAX_BID,
   sameCard,
   SUITS,
+  Phase,
 } from "../engine";
 import type { Card, Move, PlayerView, Suit } from "../engine";
 import {
@@ -282,11 +283,11 @@ const chooseCard = (view: PlayerView): Move => {
 const chooseMove = (view: PlayerView): Move => {
   if (!view.moves.length) throw new Error("This seat has no move to make");
   switch (view.phase) {
-    case "bidding":
+    case Phase.Bidding:
       return chooseBid(view);
-    case "choosingTrump":
+    case Phase.ChoosingTrump:
       return chooseTrump(view);
-    case "playing":
+    case Phase.Playing:
       return chooseCard(view);
     default:
       return view.moves[0];
