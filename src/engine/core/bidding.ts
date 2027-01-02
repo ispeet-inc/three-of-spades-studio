@@ -1,3 +1,5 @@
+// The auction is the list of every bid and pass, in order. The current bid, who
+// is next and who has won are all read from that list
 import { NUMBER_OF_PLAYERS, nextSeat } from "../utils/cards";
 import type { AuctionCall, Rejection, Seat } from "../types";
 
@@ -44,6 +46,7 @@ export const hasPassed = (auction: AuctionCall[], seat: Seat): boolean =>
 
 // The last seat that has not passed, which is always the highest bidder
 export const bidWinner = (auction: AuctionCall[]): Seat | null => {
+  // A seat passes only once, so 3 passes mean that one seat is left
   const passes = auction.filter(call => call.amount === null);
   const isBiddingOver = passes.length === NUMBER_OF_PLAYERS - 1;
   return isBiddingOver ? highestBid(auction).seat : null;
