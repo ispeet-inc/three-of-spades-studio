@@ -12,6 +12,8 @@ import {
   type PlayedCard,
   type Seat,
   Phase,
+  MoveType,
+  Suit,
 } from "@/engine";
 import type { RootState } from "@/store";
 import { createSelector } from "@reduxjs/toolkit";
@@ -90,17 +92,19 @@ export const selectCanBid = createSelector(
 );
 
 export const selectBidAmounts = createSelector(selectGame, game =>
-  game.moves.flatMap(move => (move.type === "bid" ? [move.amount] : []))
+  game.moves.flatMap(move => (move.type === MoveType.Bid ? [move.amount] : []))
 );
 
 export const selectPlayableCards = createSelector(selectGame, game =>
-  game.moves.flatMap(move => (move.type === "playCard" ? [move.card] : []))
+  game.moves.flatMap(move =>
+    move.type === MoveType.PlayCard ? [move.card] : []
+  )
 );
 
 // Every teammate card that may be chosen
 export const selectTeammateOptions = createSelector(selectGame, game =>
   game.moves.flatMap(move =>
-    move.type === "chooseTrump" && move.trump === "spades"
+    move.type === MoveType.ChooseTrump && move.trump === Suit.Spades
       ? [move.teammateCard]
       : []
   )

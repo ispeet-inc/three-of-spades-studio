@@ -213,16 +213,19 @@ export const createLoop = (options: LoopOptions): LoopResult => {
   const move = (seat: Seat, chosen: Move): Outcome => {
     if (stopped) return refuse(LoopRejection.Stopped);
     if (seats[seat] !== "person") return refuse(LoopRejection.NotAPerson);
-    if (typeof chosen !== "object" || chosen === null)
+    if (typeof chosen !== "object" || chosen === null) {
       return refuse(Rejection.BadMove);
+    }
     // The loop clears the table itself, after the pause
-    if (chosen.type === MoveType.NextTrick)
+    if (chosen.type === MoveType.NextTrick) {
       return refuse(LoopRejection.LoopOnly);
+    }
     if (chosen.seat !== seat) return refuse(LoopRejection.NotYourSeat);
     if (step !== Step.Turn) return refuse(LoopRejection.NotNow);
     // The timer may be late to fire, in a tab in the background
-    if (until !== null && clock.now() >= until)
+    if (until !== null && clock.now() >= until) {
       return refuse(LoopRejection.TooLate);
+    }
     return play(chosen);
   };
 

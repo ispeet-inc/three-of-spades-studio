@@ -1,10 +1,11 @@
+import { Suit } from "@/engine";
 import {
   Dialog,
   DialogContent,
   DialogDescription,
   DialogTitle,
 } from "@/components/ui/dialog";
-import type { Card, Suit } from "@/engine";
+import type { Card } from "@/engine";
 import { SUITES } from "@/utils/suiteUtils";
 import { useState } from "react";
 import { HandPreview } from "./HandPreview";
@@ -26,7 +27,7 @@ export const TrumpSelectionModal = ({
 }: TrumpSelectionModalProps) => {
   const [trumpSuite, setTrumpSuite] = useState<Suit | null>(null);
   const [teammateCard, setTeammateCard] = useState<Card | null>(null);
-  const [teammateSuiteTab, setTeammateSuiteTab] = useState<Suit>("spades");
+  const [teammateSuiteTab, setTeammateSuiteTab] = useState<Suit>(Suit.Spades);
   const [error, setError] = useState<string>("");
 
   const validate = () => {

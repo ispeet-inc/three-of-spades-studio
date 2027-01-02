@@ -1,5 +1,5 @@
 import { Step } from "@/loop";
-import { Phase } from "@/engine";
+import { MoveType, Phase } from "@/engine";
 import { BidResultModal } from "@/components/game/BidResultModal";
 import { GameBoard } from "@/components/game/GameBoard";
 import { GameOverModal } from "@/components/game/GameOverModal";
@@ -57,26 +57,26 @@ const GameRedux = ({ viewerIndex = HUMAN_SEAT }: GameReduxProps) => {
 
   const handleCardPlay = (card: Card) => {
     if (isObserver) return; // BLOCKED in observer mode
-    session.move({ type: "playCard", seat: HUMAN_SEAT, card });
+    session.move({ type: MoveType.PlayCard, seat: HUMAN_SEAT, card });
   };
 
   const handleBid = (amount: number) => {
     if (isObserver) return; // BLOCKED in observer mode
     trigger("bid", { intensity: "medium" });
-    session.move({ type: "bid", seat: HUMAN_SEAT, amount });
+    session.move({ type: MoveType.Bid, seat: HUMAN_SEAT, amount });
   };
 
   const handlePass = () => {
     if (isObserver) return; // BLOCKED in observer mode
     trigger("buttonClick", { intensity: "light" });
-    session.move({ type: "pass", seat: HUMAN_SEAT });
+    session.move({ type: MoveType.Pass, seat: HUMAN_SEAT });
   };
 
   const handleTrumpSelection = (trump: Suit, teammateCard: Card) => {
     if (isObserver) return; // BLOCKED in observer mode
     trigger("trump", { intensity: "strong" });
     session.move({
-      type: "chooseTrump",
+      type: MoveType.ChooseTrump,
       seat: HUMAN_SEAT,
       trump,
       teammateCard,
