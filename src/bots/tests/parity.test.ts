@@ -18,6 +18,7 @@ import {
   type Game,
   type Move,
   type Seat,
+  Phase,
 } from "../../engine";
 import { shuffle } from "../../engine/core/deal";
 import { nextRandom } from "../../engine/utils/random";
@@ -165,7 +166,10 @@ const oldApp = (preloaded: OldState, agent: string) => {
   const task = saga.run(botAISaga);
 
   return {
-    ask: async (phase: "bidding" | "choosingTrump" | "playing", seat: Seat) => {
+    ask: async (
+      phase: Phase.Bidding | Phase.ChoosingTrump | Phase.Playing,
+      seat: Seat
+    ) => {
       const [stage, trigger] = {
         bidding: [GameStages.BIDDING, botShouldBid],
         choosingTrump: [GameStages.TRUMP_SELECTION, botShouldSelectTrump],
@@ -188,7 +192,7 @@ const oldApp = (preloaded: OldState, agent: string) => {
 };
 
 interface Tally {
-  asked: Record<"bidding" | "choosingTrump" | "playing", number>;
+  asked: Record<Phase.Bidding | Phase.ChoosingTrump | Phase.Playing, number>;
   // Where the old bot chose a move that the rules do not allow, or none
   oldFailed: string[];
 }
@@ -222,7 +226,7 @@ const compare = async (
       [chosen, botSeed] = bot(view, botSeed);
 
       const { phase } = view;
-      if (phase !== "trickDone" && phase !== "gameOver") {
+      if (phase !== Phase.TrickDone && phase !== Phase.GameOver) {
         randomState = before;
         const errors = vi.mocked(console.error).mock.calls.length;
         const answer = await old.ask(phase, seat);
@@ -267,7 +271,7 @@ describe("the new bots and the old ones", () => {
     expect(asked.choosingTrump).toBe(200);
     expect(asked.playing).toBe(200 * 40);
     // The old bot only fails when it finds no teammate card to name
-    expect(oldFailed.every(each => each === "choosingTrump")).toBe(true);
+    expect(oldFailed.every(each => each === Phase.ChoosingTrump)).toBe(true);
     expect(oldFailed.length).toBeLessThan(5);
   }, 20_000);
 
@@ -280,7 +284,7 @@ describe("the new bots and the old ones", () => {
       state = reducer(state, passBid({ playerIndex: call.seat }));
     }
 
-    await oldApp(state, "GreedyBot").ask("choosingTrump", 0);
+    await oldApp(state, "GreedyBot").ask(Phase.ChoosingTrump, 0);
     // It throws, and the saga then names the ace of a suit picked by chance
     expect(console.error).toHaveBeenCalledWith(
       "Bot 0 trump selection error:",
