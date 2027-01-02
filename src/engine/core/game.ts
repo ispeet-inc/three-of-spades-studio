@@ -14,7 +14,7 @@ import {
   SUITS,
   TRICKS_PER_GAME,
 } from "../utils/cards";
-import { cut, deal, shuffle } from "./deal";
+import { cutTwice, deal, shuffle } from "./deal";
 import { phaseOf, turnOf } from "./stages";
 import { playableCards } from "./tricks";
 import type {
@@ -48,10 +48,9 @@ export const createGame = (options: NewGameOptions): Result => {
   if (deck !== undefined && !isDeck(deck)) return reject("badDeck");
 
   // A new deck is shuffled. Last game's cards are only cut, twice
-  let [cards, nextSeed] = deck
-    ? cut(deck.map(copyCard), seed)
+  const [cards, nextSeed] = deck
+    ? cutTwice(deck.map(copyCard), seed)
     : shuffle(createDeck(), seed);
-  if (deck) [cards, nextSeed] = cut(cards, nextSeed);
 
   return accept({
     opener,
@@ -109,15 +108,17 @@ const playCard = (game: Game, move: MoveOf<"playCard">): Result => {
     index === seat ? held.filter(other => other !== card) : held
   );
   // The last trick has no "next trick" move: the game is simply over
-  const isLastCard =
-    table.length === NUMBER_OF_PLAYERS &&
-    game.tricks.length === TRICKS_PER_GAME - 1;
-  return accept({
-    ...game,
-    hands,
-    table: isLastCard ? [] : table,
-    tricks: isLastCard ? [...game.tricks, table] : game.tricks,
-  });
+  const isTableFull = table.length === NUMBER_OF_PLAYERS;
+  const isLastTrick = game.tricks.length === TRICKS_PER_GAME - 1;
+  if (isTableFull && isLastTrick) {
+    return accept({
+      ...game,
+      hands,
+      table: [],
+      tricks: [...game.tricks, table],
+    });
+  }
+  return accept({ ...game, hands, table });
 };
 
 // Clear a full trick off the table
