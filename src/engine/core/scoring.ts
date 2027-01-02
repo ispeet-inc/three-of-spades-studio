@@ -36,6 +36,7 @@ export const teammateOf = (game: Game): Seat | null => {
   const { teammateCard } = game.contract;
   const isTeammateCard = (card: Card) => sameCard(card, teammateCard);
 
+  // Look at the cards played so far, then in the hands
   const playedTeammateCard = allPlayedCards(game).find(played =>
     isTeammateCard(played.card)
   );
@@ -52,7 +53,9 @@ export const isTeammateRevealed = (game: Game): boolean => {
   return cardsInPlayOrder(game).some(card => sameCard(card, teammateCard));
 };
 
-// Secret until the teammate is revealed, as it depends on who that is
+// The card points each team has taken so far. A trick counts for the team of the
+// player who won it. Secret until the teammate is revealed, as it depends on who
+// that is
 export const teamPoints = (game: Game): TeamPoints => {
   const points: TeamPoints = { bidding: 0, defending: 0 };
   if (!game.contract) return points;
@@ -70,7 +73,7 @@ export const teamPoints = (game: Game): TeamPoints => {
   return points;
 };
 
-// Null until the game is over
+// How the game ended, and what each player scores. Null until the game is over
 export const gameResult = (game: Game): GameResult | null => {
   if (phaseOf(game) !== "gameOver") return null;
 
@@ -81,6 +84,7 @@ export const gameResult = (game: Game): GameResult | null => {
   const bidMade = points.bidding >= bid;
   const whitewash = points.bidding === MAX_BID;
 
+  // Bid made: the bid winner's team scores. Bid not made: the defenders do
   const whitewashBonus = whitewash ? WHITEWASH_BONUS : 0;
   const scores = SEATS.map(seat => {
     const isBidWinner = seat === winner;
