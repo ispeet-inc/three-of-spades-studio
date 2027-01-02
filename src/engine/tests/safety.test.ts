@@ -126,10 +126,10 @@ describe("applyMove rejects", () => {
   it("huge and negative bids", () => {
     const game = newGame();
     expect(send(game, { type: MoveType.Bid, seat: 1, amount: 1e300 })).toBe(
-      Rejection.BidTooHigh
+      Rejection.InvalidBid
     );
     expect(send(game, { type: MoveType.Bid, seat: 1, amount: -170 })).toBe(
-      Rejection.BidTooLow
+      Rejection.InvalidBid
     );
   });
 

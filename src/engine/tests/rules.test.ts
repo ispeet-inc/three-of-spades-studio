@@ -28,7 +28,7 @@ import {
 } from "./testHelpers";
 import { phaseOf, turnOf } from "../core/stages";
 import { trickWinner } from "../core/tricks";
-import type { Game, PlayedCard, Seat } from "../types";
+import type { Card, Game, PlayedCard, Rank, Seat } from "../types";
 
 const bid = (seat: Seat, amount: number) => ({
   type: MoveType.Bid as const,
@@ -36,11 +36,7 @@ const bid = (seat: Seat, amount: number) => ({
   amount,
 });
 const pass = (seat: Seat) => ({ type: MoveType.Pass as const, seat });
-const play = (
-  seat: Seat,
-  rank: Parameters<typeof card>[0],
-  suit: Suit.Spades
-) => ({
+const play = (seat: Seat, rank: Rank, suit: Suit) => ({
   type: MoveType.PlayCard as const,
   seat,
   card: card(rank, suit),
@@ -114,30 +110,30 @@ describe("bidding", () => {
 
   it("needs a raise of at least 5 below 200", () => {
     const game = newGame();
-    expect(reason(applyMove(game, bid(1, 165)))).toBe(Rejection.BidTooLow);
+    expect(reason(applyMove(game, bid(1, 165)))).toBe(Rejection.InvalidBid);
     expect(currentBid(move(game, bid(1, 170)).auction)).toBe(170);
     expect(currentBid(move(game, bid(1, 200)).auction)).toBe(200);
   });
 
   it("needs a raise of at least 10 from 200", () => {
     const game = move(newGame(), bid(1, 200));
-    expect(reason(applyMove(game, bid(2, 205)))).toBe(Rejection.BidTooLow);
+    expect(reason(applyMove(game, bid(2, 205)))).toBe(Rejection.InvalidBid);
     expect(currentBid(move(game, bid(2, 210)).auction)).toBe(210);
   });
 
   it("allows 250 at most", () => {
     const game = newGame();
-    expect(reason(applyMove(game, bid(1, 260)))).toBe(Rejection.BidTooHigh);
+    expect(reason(applyMove(game, bid(1, 260)))).toBe(Rejection.InvalidBid);
     const top = move(game, bid(1, 250));
     expect(legalMoves(top, 2)).toEqual([pass(2)]);
   });
 
   it("takes multiples of 5 up to 200 and multiples of 10 above", () => {
     const game = newGame();
-    expect(reason(applyMove(game, bid(1, 172)))).toBe(Rejection.BidStep);
-    expect(reason(applyMove(game, bid(1, 215)))).toBe(Rejection.BidStep);
+    expect(reason(applyMove(game, bid(1, 172)))).toBe(Rejection.InvalidBid);
+    expect(reason(applyMove(game, bid(1, 215)))).toBe(Rejection.InvalidBid);
     const at195 = move(game, bid(1, 195));
-    expect(reason(applyMove(at195, bid(2, 205)))).toBe(Rejection.BidStep);
+    expect(reason(applyMove(at195, bid(2, 205)))).toBe(Rejection.InvalidBid);
     expect(currentBid(move(at195, bid(2, 200)).auction)).toBe(200);
     expect(currentBid(move(at195, bid(2, 210)).auction)).toBe(210);
     const amounts = legalMoves(game, 1).flatMap(m =>
@@ -213,11 +209,7 @@ describe("trump and teammate", () => {
     expect(isTeammateRevealed(game)).toBe(false);
     game = move(game, play(0, 14, Suit.Spades));
     expect(isTeammateRevealed(game)).toBe(false);
-    game = move(game, {
-      type: MoveType.PlayCard,
-      seat: 1,
-      card: card(14, Suit.Hearts),
-    });
+    game = move(game, play(1, 14, Suit.Hearts));
     expect(isTeammateRevealed(game)).toBe(true);
     expect(teammateOf(game)).toBe(1);
   });
@@ -229,9 +221,9 @@ describe("trump and teammate", () => {
         move(
           chooseTrump(oneSuitEach(), trump),
           play(0, 14, Suit.Spades),
-          { type: MoveType.PlayCard, seat: 1, card: card(14, Suit.Hearts) },
-          { type: MoveType.PlayCard, seat: 2, card: card(3, Suit.Clubs) },
-          { type: MoveType.PlayCard, seat: 3, card: card(3, Suit.Diamonds) }
+          play(1, 14, Suit.Hearts),
+          play(2, 3, Suit.Clubs),
+          play(3, 3, Suit.Diamonds)
         )
       );
     expect(pointsWith(Suit.Hearts)).toEqual({ bidding: 20, defending: 0 });
@@ -270,15 +262,9 @@ describe("playing", () => {
       play(0, 14, Suit.Spades)
     );
 
-    expect(
-      reason(
-        applyMove(game, {
-          type: MoveType.PlayCard,
-          seat: 1,
-          card: card(14, Suit.Hearts),
-        })
-      )
-    ).toBe(Rejection.MustFollowSuit);
+    expect(reason(applyMove(game, play(1, 14, Suit.Hearts)))).toBe(
+      Rejection.MustFollowSuit
+    );
     expect(legalMoves(game, 1)).toEqual([play(1, 3, Suit.Spades)]);
   });
 
@@ -315,9 +301,9 @@ describe("playing", () => {
     game = move(
       game,
       play(0, 14, Suit.Spades),
-      { type: MoveType.PlayCard, seat: 1, card: card(3, Suit.Hearts) },
-      { type: MoveType.PlayCard, seat: 2, card: card(13, Suit.Clubs) },
-      { type: MoveType.PlayCard, seat: 3, card: card(5, Suit.Diamonds) }
+      play(1, 3, Suit.Hearts),
+      play(2, 13, Suit.Clubs),
+      play(3, 5, Suit.Diamonds)
     );
     expect(phaseOf(game)).toBe(Phase.TrickDone);
     expect(teamPoints(game)).toEqual({ bidding: 25, defending: 0 });
@@ -369,16 +355,18 @@ describe("dealing", () => {
     const next = unwrap(createGame({ seed: first.nextSeed, opener: 1, deck }));
     // Two cuts only rotate the deck, so one rotation must give these hands
     const rotations = deck.map((_, i) =>
-      unwrapHands([...deck.slice(i), ...deck.slice(0, i)])
+      dealtHands([...deck.slice(i), ...deck.slice(0, i)])
     );
     expect(rotations).toContainEqual(next.hands.map(sorted));
   });
 });
 
-const sorted = (hand: Game["hands"][number]) =>
-  hand.map(c => `${c.suit} ${c.rank}`).sort();
+// The cards of a hand as text, in a fixed order, so that hands can be compared
+const sorted = (hand: Card[]) => hand.map(c => `${c.suit} ${c.rank}`).sort();
 
-const unwrapHands = (deck: ReturnType<typeof createDeck>) =>
+// Deals this deck by hand, without the engine: cards 1 to 16 go out 4 to a seat,
+// cards 17 to 32 the same, and cards 33 to 40 go out 2 to a seat
+const dealtHands = (deck: Card[]) =>
   SEATS.map(seat =>
     sorted([
       ...deck.slice(seat * 4, seat * 4 + 4),

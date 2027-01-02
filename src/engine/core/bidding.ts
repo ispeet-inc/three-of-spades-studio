@@ -7,31 +7,30 @@ import {
   NUMBER_OF_PLAYERS,
   SMALL_BID_STEP,
 } from "../rules";
-import { Rejection } from "../types";
 import { nextSeat } from "../utils/cards";
 import type { AuctionCall, Seat } from "../types";
 
-// The lowest bid allowed after this one: one step more
-export const minimumRaise = (bid: number): number => {
-  const step = bid < LARGE_STEP_FROM ? SMALL_BID_STEP : LARGE_BID_STEP;
-  return bid + step;
+// The lowest bid the next player can make
+export const lowestNextBid = (currentBid: number): number => {
+  const step = currentBid < LARGE_STEP_FROM ? SMALL_BID_STEP : LARGE_BID_STEP;
+  return currentBid + step;
 };
 
-// Whether this amount is on a step: a multiple of the step size that applies
-const isBidStep = (amount: number): boolean => {
+// Bids are multiples of 5 up to 200, and multiples of 10 above 200
+const isMultipleOfStep = (amount: number): boolean => {
   const step = amount <= LARGE_STEP_FROM ? SMALL_BID_STEP : LARGE_BID_STEP;
   return amount % step === 0;
 };
 
-// Why this bid is not allowed, or null if it is
-export const bidError = (current: number, amount: number): Rejection | null => {
-  if (amount > MAX_BID) return Rejection.BidTooHigh;
-  if (amount < minimumRaise(current)) return Rejection.BidTooLow;
-  if (!isBidStep(amount)) return Rejection.BidStep;
-  return null;
+// Whether a player may bid this amount when the current bid is currentBid
+export const isValidBid = (currentBid: number, amount: number): boolean => {
+  const isHighEnough = amount >= lowestNextBid(currentBid);
+  const isWithinMaximum = amount <= MAX_BID;
+  return isHighEnough && isWithinMaximum && isMultipleOfStep(amount);
 };
 
-// The last bid made, which is always the highest
+// The last bid made. It is also the highest, as every bid must beat the one
+// before it. There always is one: the opener's forced bid
 const highestBid = (auction: AuctionCall[]): AuctionCall => {
   const bids = auction.filter(call => call.amount !== null);
   return bids[bids.length - 1];
@@ -45,15 +44,18 @@ export const currentBid = (auction: AuctionCall[]): number =>
 export const hasPassed = (auction: AuctionCall[], seat: Seat): boolean =>
   auction.some(call => call.seat === seat && call.amount === null);
 
-// The last seat that has not passed, which is always the highest bidder
+// Who won the bidding. Null while it is still going on
 export const bidWinner = (auction: AuctionCall[]): Seat | null => {
-  // A seat passes only once, so 3 passes mean that one seat is left
+  // The bidding is over when everyone but one player has passed. A player can
+  // pass only once, so counting the passes is enough
   const passes = auction.filter(call => call.amount === null);
   const isBiddingOver = passes.length === NUMBER_OF_PLAYERS - 1;
-  return isBiddingOver ? highestBid(auction).seat : null;
+  if (!isBiddingOver) return null;
+
+  return highestBid(auction).seat;
 };
 
-// The next seat, clockwise, that has not passed
+// Whose turn it is to bid: the next seat round the table that has not passed
 export const nextBidder = (auction: AuctionCall[]): Seat => {
   const lastCall = auction[auction.length - 1];
   let seat = nextSeat(lastCall.seat);

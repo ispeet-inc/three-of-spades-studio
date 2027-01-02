@@ -74,15 +74,15 @@ export const randomMove = (
   seed: number
 ): [move: Move, nextSeed: number] => {
   const moves = legalMoves(game, turnOf(game) ?? 0);
-  let index: number;
-  let coin: number;
-  [coin, seed] = randomBelow(seed, 2);
-  [index, seed] = randomBelow(seed, moves.length);
-  const first = moves[0];
-  return [
-    first.type === MoveType.Pass && coin === 0 ? first : moves[index],
-    seed,
-  ];
+  const [coin, seedAfterCoin] = randomBelow(seed, 2);
+  const [index, nextSeed] = randomBelow(seedAfterCoin, moves.length);
+
+  // While bidding, the first legal move is always the pass
+  const firstMove = moves[0];
+  if (firstMove.type === MoveType.Pass && coin === 0) {
+    return [firstMove, nextSeed];
+  }
+  return [moves[index], nextSeed];
 };
 
 export const playRandomGame = (
@@ -104,30 +104,35 @@ export const playRandomGame = (
 // team took `taken` points. taken must be 40a + 5b, or 30 more with the 3 of
 // Spades, with a up to 5 and b up to 4
 export const finishedGame = (bid: number, taken: number): Game => {
+  // Sort the deck by what the cards are worth
   const deck = createDeck();
   const zeros = deck.filter(each => cardPoints(each) === 0);
   const tens = deck.filter(each => cardPoints(each) === 10);
-  const single = deck.filter(
-    each => cardPoints(each) === 5 || cardPoints(each) === 30
-  );
-  const groups = [
-    ...[0, 4, 8, 12, 16].map(start => tens.slice(start, start + 4)),
-    ...single.map((each, i) => [each, ...zeros.slice(i * 3, i * 3 + 3)]),
-  ];
-  const worth = groups.map(group =>
-    group.reduce((sum, each) => sum + cardPoints(each), 0)
-  );
+  const fives = deck.filter(each => cardPoints(each) === 5);
+  const threeOfSpades = card(3, Suit.Spades);
 
-  // Find the tricks that add up to what the bidding team took
-  const mask = Array.from({ length: 1024 }, (_, m) => m).find(
-    m => worth.reduce((sum, w, i) => sum + (m & (1 << i) ? w : 0), 0) === taken
-  );
-  if (mask === undefined) throw new Error(`Cannot take ${taken} points`);
+  // Make 10 tricks: five worth 40, one worth 30 and four worth 5
+  const groups: Card[][] = [];
+  for (let i = 0; i < 20; i += 4) groups.push(tens.slice(i, i + 4));
+  [threeOfSpades, ...fives].forEach((each, i) => {
+    groups.push([each, ...zeros.slice(i * 3, i * 3 + 3)]);
+  });
+
+  // Seat 0 wins a trick whenever the bidding team still needs its points. Seat 1
+  // wins the others
+  let stillNeeded = taken;
+  const winners = groups.map((group): Seat => {
+    const worth = group.reduce((sum, each) => sum + cardPoints(each), 0);
+    if (worth > stillNeeded) return 1;
+    stillNeeded -= worth;
+    return 0;
+  });
+  if (stillNeeded !== 0) throw new Error(`Cannot take ${taken} points`);
 
   const trump = Suit.Hearts;
   const strength = (each: Card) => (each.suit === trump ? 100 : 0) + each.rank;
   const tricks = groups.map((group, i) => {
-    const winner = mask & (1 << i) ? 0 : 1;
+    const winner = winners[i];
     // The winner leads the best card of the four
     return [...group]
       .sort((a, b) => strength(b) - strength(a))
