@@ -1,12 +1,10 @@
+import { BID_WINNER_BONUS, MAX_BID, SEATS, WHITEWASH_BONUS } from "../rules";
 import { Phase } from "../types";
-import { bidWinner, currentBid, MAX_BID } from "./bidding";
-import { sameCard, SEATS } from "../utils/cards";
+import { bidWinner, currentBid } from "./bidding";
+import { sameCard } from "../utils/cards";
 import { phaseOf } from "./stages";
 import { completedTricks, trickPoints, trickWinner } from "./tricks";
 import type { Card, Game, Seat } from "../types";
-
-const BID_WINNER_BONUS = 20;
-const WHITEWASH_BONUS = 50;
 
 export interface TeamPoints {
   bidding: number;

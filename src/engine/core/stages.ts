@@ -1,6 +1,7 @@
 // Where the game is now. It is worked out from what has happened, never stored
+import { NUMBER_OF_PLAYERS, TRICKS_PER_GAME } from "../rules";
 import { Phase } from "../types";
-import { NUMBER_OF_PLAYERS, nextSeat, TRICKS_PER_GAME } from "../utils/cards";
+import { nextSeat } from "../utils/cards";
 import { bidWinner, nextBidder } from "./bidding";
 import { trickWinner } from "./tricks";
 import type { Game, Seat } from "../types";

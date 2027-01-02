@@ -8,17 +8,11 @@
 //         bidding   the auction
 //         tricks    following suit and who wins a trick
 //         scoring   teams, points and the result
+// rules.ts  every number the rules use: players, deck, bids and bonuses
 // utils/  cards, seeded random numbers and input checks
 // tests/  tests and their helpers
-export { bidWinner, currentBid, MAX_BID, OPENING_BID } from "./core/bidding";
-export {
-  cardPoints,
-  createDeck,
-  NUMBER_OF_PLAYERS,
-  sameCard,
-  SEATS,
-  SUITS,
-} from "./utils/cards";
+export { bidWinner, currentBid } from "./core/bidding";
+export { cardPoints, createDeck, sameCard } from "./utils/cards";
 export { applyMove, createGame, legalMoves } from "./core/game";
 export {
   gameResult,
@@ -31,5 +25,6 @@ export {
 } from "./core/scoring";
 export { phaseOf, turnOf } from "./core/stages";
 export { completedTricks, trickWinner } from "./core/tricks";
+export { MAX_BID, NUMBER_OF_PLAYERS, OPENING_BID, SEATS, SUITS } from "./rules";
 export { MoveType, Phase, Rejection, Suit } from "./types";
 export type * from "./types";

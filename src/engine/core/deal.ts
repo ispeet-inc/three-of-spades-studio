@@ -1,4 +1,5 @@
-import { SEATS, sortCards } from "../utils/cards";
+import { CARDS_PER_ROUND, SEATS } from "../rules";
+import { sortCards } from "../utils/cards";
 import { randomBelow } from "../utils/random";
 import type { Card } from "../types";
 
@@ -37,9 +38,6 @@ export const cutTwice = (
   const [cutOnce, nextSeed] = cut(cards, seed);
   return cut(cutOnce, nextSeed);
 };
-
-// How many cards each seat gets in each round of dealing
-const CARDS_PER_ROUND = [4, 4, 2];
 
 // Seat 0 is dealt first: 4 cards each, then 4 again, then 2
 export const deal = (deck: Card[]): Card[][] => {

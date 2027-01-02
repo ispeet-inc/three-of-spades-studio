@@ -1,6 +1,7 @@
+import { SEATS } from "../rules";
 import { MoveType, Rejection, Suit } from "../types";
 import { describe, expect, it } from "vitest";
-import { createDeck, SEATS } from "../utils/cards";
+import { createDeck } from "../utils/cards";
 import { applyMove, createGame, legalMoves } from "../core/game";
 import {
   allPass,

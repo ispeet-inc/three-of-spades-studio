@@ -1,6 +1,7 @@
 // A trick is one round of the table: each player plays one card. The first card
 // sets the running suit, which the others must follow if they can
-import { NUMBER_OF_PLAYERS, cardPoints } from "../utils/cards";
+import { NUMBER_OF_PLAYERS } from "../rules";
+import { cardPoints } from "../utils/cards";
 import type { Card, Game, PlayedCard, Seat, Suit } from "../types";
 
 // Who wins the trick: the highest trump, or else the highest card of the running

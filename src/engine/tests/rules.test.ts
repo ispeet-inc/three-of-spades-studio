@@ -1,9 +1,10 @@
 // One test per rule in docs/rules.md for a single game, in the same order.
 // The 30 second limit is left to whoever runs the timer
+import { SEATS } from "../rules";
 import { MoveType, Phase, Rejection, Suit } from "../types";
 import { describe, expect, it } from "vitest";
 import { bidWinner, currentBid } from "../core/bidding";
-import { cardPoints, createDeck, SEATS } from "../utils/cards";
+import { cardPoints, createDeck } from "../utils/cards";
 import { applyMove, createGame, legalMoves } from "../core/game";
 import {
   gameResult,

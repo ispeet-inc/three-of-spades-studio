@@ -1,16 +1,15 @@
 // The auction is the list of every bid and pass, in order. The current bid, who
 // is next and who has won are all read from that list
+import {
+  LARGE_BID_STEP,
+  LARGE_STEP_FROM,
+  MAX_BID,
+  NUMBER_OF_PLAYERS,
+  SMALL_BID_STEP,
+} from "../rules";
 import { Rejection } from "../types";
-import { NUMBER_OF_PLAYERS, nextSeat } from "../utils/cards";
+import { nextSeat } from "../utils/cards";
 import type { AuctionCall, Seat } from "../types";
-
-export const OPENING_BID = 165;
-export const MAX_BID = 250;
-
-// Bids go up in small steps until they reach this bid, then in large steps
-const LARGE_STEP_FROM = 200;
-export const SMALL_BID_STEP = 5;
-const LARGE_BID_STEP = 10;
 
 // The lowest bid allowed after this one: one step more
 export const minimumRaise = (bid: number): number => {

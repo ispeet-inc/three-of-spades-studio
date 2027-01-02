@@ -1,21 +1,15 @@
 // Start here: createGame deals a game, and applyMove takes it one move further
-import { MoveType, Phase, Rejection } from "../types";
 import {
-  bidError,
-  currentBid,
-  hasPassed,
   MAX_BID,
-  minimumRaise,
+  NUMBER_OF_PLAYERS,
   OPENING_BID,
   SMALL_BID_STEP,
-} from "./bidding";
-import {
-  NUMBER_OF_PLAYERS,
-  createDeck,
-  sameCard,
   SUITS,
   TRICKS_PER_GAME,
-} from "../utils/cards";
+} from "../rules";
+import { MoveType, Phase, Rejection } from "../types";
+import { bidError, currentBid, hasPassed, minimumRaise } from "./bidding";
+import { createDeck, sameCard } from "../utils/cards";
 import { cutTwice, deal, shuffle } from "./deal";
 import { phaseOf, turnOf } from "./stages";
 import { playableCards } from "./tricks";
