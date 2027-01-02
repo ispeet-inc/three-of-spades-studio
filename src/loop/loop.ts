@@ -1,3 +1,4 @@
+import { Step } from "./types";
 import {
   NUMBER_OF_PLAYERS,
   applySeriesMove,
@@ -12,6 +13,7 @@ import {
   turnOf,
   type Move,
   type Seat,
+  Phase,
 } from "../engine";
 import type { Bot } from "../bots";
 import type {
@@ -21,7 +23,6 @@ import type {
   Outcome,
   Problem,
   Refusal,
-  Step,
 } from "./types";
 import { TIMINGS } from "./utils/timings";
 
@@ -43,7 +44,7 @@ export const createLoop = (options: LoopOptions): LoopResult => {
   let series = created.series;
   // The bots' seed, kept apart from the one that deals
   let botSeed = (seed ^ 0x9e3779b9) >>> 0;
-  let step: Step = "dealing";
+  let step: Step = Step.Dealing;
   let until: number | null = null;
   let timers: unknown[] = [];
   let stopped = false;
@@ -91,27 +92,27 @@ export const createLoop = (options: LoopOptions): LoopResult => {
   };
 
   // The cards are being dealt
-  const deal = () => enter("dealing", TIMINGS.dealing, startTurn);
+  const deal = () => enter(Step.Dealing, TIMINGS.dealing, startTurn);
 
   // Waits for the seat whose turn it is, and starts its timers
   const startTurn = () => {
     cancelTimers();
-    step = "turn";
+    step = Step.Turn;
     until = null;
     const phase = phaseOf(series.game);
     const seat = turnOf(series.game) as Seat;
     const player = seats[seat];
 
-    if (phase === "bidding") {
+    if (phase === Phase.Bidding) {
       until = clock.now() + TIMINGS.bidTimer;
       after(TIMINGS.bidTimer, () => play({ type: "pass", seat }));
     }
     if (player !== "person") {
       const thinking = {
-        bidding: TIMINGS.botBid,
-        choosingTrump: TIMINGS.botTrump,
-        playing: TIMINGS.botPlay,
-      }[phase as "bidding" | "choosingTrump" | "playing"];
+        [Phase.Bidding]: TIMINGS.botBid,
+        [Phase.ChoosingTrump]: TIMINGS.botTrump,
+        [Phase.Playing]: TIMINGS.botPlay,
+      }[phase as Phase.Bidding | Phase.ChoosingTrump | Phase.Playing];
       after(thinking, () => playBot(seat, player));
     }
     notify();
@@ -125,13 +126,13 @@ export const createLoop = (options: LoopOptions): LoopResult => {
     series = applied.series;
     const phase = phaseOf(series.game);
 
-    if (before === "bidding" && phase === "choosingTrump") {
-      enter("auctionWon", TIMINGS.auctionWon, startTurn);
-    } else if (before === "choosingTrump") {
+    if (before === Phase.Bidding && phase === Phase.ChoosingTrump) {
+      enter(Step.AuctionWon, TIMINGS.auctionWon, startTurn);
+    } else if (before === Phase.ChoosingTrump) {
       // With nobody to move on, do not wait
-      if (seats.includes("person")) enter("contractShown");
+      if (seats.includes("person")) enter(Step.ContractShown);
       else startTurn();
-    } else if (phase === "trickDone" || phase === "gameOver") {
+    } else if (phase === Phase.TrickDone || phase === Phase.GameOver) {
       showTrick();
     } else {
       startTurn();
@@ -163,13 +164,13 @@ export const createLoop = (options: LoopOptions): LoopResult => {
 
   // Shows the full trick, then lets it be collected
   const showTrick = () =>
-    enter("trickShown", TIMINGS.trickShown, () =>
-      enter("trickCollected", TIMINGS.trickCollected, clearTrick)
+    enter(Step.TrickShown, TIMINGS.trickShown, () =>
+      enter(Step.TrickCollected, TIMINGS.trickCollected, clearTrick)
     );
 
   // Starts the next trick, or ends the game after the last one
   const clearTrick = () => {
-    if (phaseOf(series.game) === "gameOver") return finishGame();
+    if (phaseOf(series.game) === Phase.GameOver) return finishGame();
     const applied = applySeriesMove(series, { type: "nextTrick" });
     if (applied.ok === false) return;
     series = applied.series;
@@ -179,7 +180,7 @@ export const createLoop = (options: LoopOptions): LoopResult => {
   // Celebrates a whitewash before the summary
   const finishGame = () => {
     if (gameResult(series.game)?.whitewash) {
-      enter("whitewash", TIMINGS.whitewash, summarise);
+      enter(Step.Whitewash, TIMINGS.whitewash, summarise);
     } else {
       summarise();
     }
@@ -187,8 +188,8 @@ export const createLoop = (options: LoopOptions): LoopResult => {
 
   // Shows the result, and deals the next game if there is one
   const summarise = () => {
-    if (isSeriesOver(series)) enter("finished");
-    else enter("gameSummary", TIMINGS.gameSummary, nextGame);
+    if (isSeriesOver(series)) enter(Step.Finished);
+    else enter(Step.GameSummary, TIMINGS.gameSummary, nextGame);
   };
 
   // Deals the next game of the series
@@ -202,7 +203,7 @@ export const createLoop = (options: LoopOptions): LoopResult => {
   // What this seat may see. No moves are offered during a pause
   const view = (seat: Seat): LoopView => {
     const seen = seriesView(series, seat);
-    if (step !== "turn") seen.game.moves = [];
+    if (step !== Step.Turn) seen.game.moves = [];
     return { ...seen, step, until };
   };
 
@@ -214,7 +215,7 @@ export const createLoop = (options: LoopOptions): LoopResult => {
     // The loop clears the table itself, after the pause
     if (chosen.type === "nextTrick") return refuse("loopOnly");
     if (chosen.seat !== seat) return refuse("notYourSeat");
-    if (step !== "turn") return refuse("notNow");
+    if (step !== Step.Turn) return refuse("notNow");
     // The timer may be late to fire, in a tab in the background
     if (until !== null && clock.now() >= until) return refuse("tooLate");
     return play(chosen);
@@ -224,8 +225,8 @@ export const createLoop = (options: LoopOptions): LoopResult => {
   const next = (seat: Seat): Outcome => {
     if (stopped) return refuse("stopped");
     if (seats[seat] !== "person") return refuse("notAPerson");
-    if (step === "contractShown") startTurn();
-    else if (step === "gameSummary") nextGame();
+    if (step === Step.ContractShown) startTurn();
+    else if (step === Step.GameSummary) nextGame();
     else return refuse("notWaiting");
     return done;
   };

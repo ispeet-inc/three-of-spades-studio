@@ -1,3 +1,4 @@
+import { Step } from "../types";
 import { describe, expect, it } from "vitest";
 import { greedyBot, randomBot, type Bot } from "../../bots";
 import {
@@ -8,6 +9,7 @@ import {
   type Card,
   type Move,
   type Seat,
+  Phase,
 } from "../../engine";
 import {
   card,
@@ -20,7 +22,7 @@ import {
   TIMINGS as APP_TIMINGS,
 } from "../../utils/constants";
 import { createLoop, TIMINGS } from "..";
-import type { Loop, LoopOptions, Player, Problem, Step } from "../types";
+import type { Loop, LoopOptions, Player, Problem } from "../types";
 import { fakeClock } from "./fakeClock";
 
 const PEOPLE: Player[] = SEATS.map(() => "person");
@@ -59,10 +61,10 @@ const runTo = (run: Running, step: Step) => {
   for (let i = 0; i < 2000; i++) {
     const view = run.loop.view(0);
     if (view.step === step) return;
-    if (view.step === "contractShown") run.loop.next(0);
-    else if (view.step === "turn" && run.pending() === 0) act(run.loop);
+    if (view.step === Step.ContractShown) run.loop.next(0);
+    else if (view.step === Step.Turn && run.pending() === 0) act(run.loop);
     // A person's bid: pass, so that the auction ends
-    else if (view.step === "turn" && view.game.phase === "bidding") {
+    else if (view.step === Step.Turn && view.game.phase === Phase.Bidding) {
       const { seat, moves } = onTurn(run.loop).game;
       const pass = moves.find(move => move.type === "pass") as Move;
       if (run.loop.move(seat, pass).ok === false) run.tick();
@@ -81,11 +83,11 @@ const startWhitewash = (length: LoopOptions["length"]) => {
 // Has seat 0 win the auction and then every trick
 const playWhitewash = (run: Running) => {
   run.advance(TIMINGS.dealing);
-  while (run.loop.view(0).game.phase === "bidding") {
-    if (run.loop.view(0).step !== "turn") break;
+  while (run.loop.view(0).game.phase === Phase.Bidding) {
+    if (run.loop.view(0).step !== Step.Turn) break;
     act(run.loop, run.loop.view(0).game.turn === 0 ? "bid" : "pass");
   }
-  runTo(run, "whitewash");
+  runTo(run, Step.Whitewash);
 };
 
 // Everything that any seat can see
@@ -93,15 +95,25 @@ const allViews = (loop: Loop) => JSON.stringify(SEATS.map(loop.view));
 
 // The whole flow of the loop: the steps that may follow each step
 const NEXT_STEPS: Record<Step, Step[]> = {
-  dealing: ["turn"],
-  turn: ["turn", "auctionWon", "contractShown", "trickShown"],
-  auctionWon: ["turn"],
-  contractShown: ["turn"],
-  trickShown: ["trickCollected"],
-  trickCollected: ["turn", "whitewash", "gameSummary", "finished"],
-  whitewash: ["gameSummary", "finished"],
-  gameSummary: ["dealing"],
-  finished: [],
+  [Step.Dealing]: [Step.Turn],
+  [Step.Turn]: [
+    Step.Turn,
+    Step.AuctionWon,
+    Step.ContractShown,
+    Step.TrickShown,
+  ],
+  [Step.AuctionWon]: [Step.Turn],
+  [Step.ContractShown]: [Step.Turn],
+  [Step.TrickShown]: [Step.TrickCollected],
+  [Step.TrickCollected]: [
+    Step.Turn,
+    Step.Whitewash,
+    Step.GameSummary,
+    Step.Finished,
+  ],
+  [Step.Whitewash]: [Step.GameSummary, Step.Finished],
+  [Step.GameSummary]: [Step.Dealing],
+  [Step.Finished]: [],
 };
 
 describe("the steps", () => {
@@ -118,12 +130,12 @@ describe("the steps", () => {
       return run;
     };
 
-    runTo(watch(start({ seats: GREEDY })), "finished");
-    runTo(watch(start()), "finished");
+    runTo(watch(start({ seats: GREEDY })), Step.Finished);
+    runTo(watch(start()), Step.Finished);
     for (const length of [1, 4] as const) {
       const run = watch(startWhitewash(length));
       playWhitewash(run);
-      runTo(run, "finished");
+      runTo(run, Step.Finished);
     }
 
     const allowed = Object.entries(NEXT_STEPS).flatMap(([step, next]) =>
@@ -139,7 +151,7 @@ describe("a series of bots", () => {
       const run = start({ seats });
       const steps = new Set<Step>();
       run.loop.subscribe(() => steps.add(run.loop.view(0).step));
-      while (run.loop.view(0).step !== "finished") run.tick();
+      while (run.loop.view(0).step !== Step.Finished) run.tick();
 
       const view = run.loop.view(0);
       expect(view.results).toHaveLength(4);
@@ -147,17 +159,17 @@ describe("a series of bots", () => {
       expect(run.problems).toEqual([]);
       expect(run.pending()).toBe(0);
       // Nobody is there to move on, so the contract is not held on show
-      expect(steps).not.toContain("contractShown");
-      expect(steps).toContain("gameSummary");
+      expect(steps).not.toContain(Step.ContractShown);
+      expect(steps).toContain(Step.GameSummary);
     }
   });
 
   it("lasts as long as each step does today", () => {
     const run = start({ seats: GREEDY, length: 1 });
     const waits: string[] = [];
-    while (run.loop.view(0).step !== "finished") {
+    while (run.loop.view(0).step !== Step.Finished) {
       const { step, game } = run.loop.view(0);
-      const kind = step === "turn" ? game.phase : step;
+      const kind = step === Step.Turn ? game.phase : step;
       waits.push(`${kind} ${run.tick()}`);
     }
     expect([...new Set(waits)].sort()).toEqual([
@@ -193,8 +205,8 @@ describe("a series with people", () => {
   it("plays all 4 games", () => {
     const run = start({ seats: ["person", greedyBot, greedyBot, greedyBot] });
     let games = 0;
-    while (run.loop.view(0).step !== "finished") {
-      runTo(run, games === 3 ? "finished" : "gameSummary");
+    while (run.loop.view(0).step !== Step.Finished) {
+      runTo(run, games === 3 ? Step.Finished : Step.GameSummary);
       if (++games < 4) expect(run.loop.next(0)).toEqual({ ok: true });
     }
     expect(run.loop.view(0).results).toHaveLength(4);
@@ -203,34 +215,37 @@ describe("a series with people", () => {
 
   it("waits on the contract until a person moves on", () => {
     const run = start({ seats: ["person", greedyBot, greedyBot, greedyBot] });
-    runTo(run, "contractShown");
+    runTo(run, Step.ContractShown);
     expect(run.pending()).toBe(0);
     expect(run.loop.next(1)).toEqual({ ok: false, reason: "notAPerson" });
     expect(run.loop.view(0).game.moves).toEqual([]);
     expect(run.loop.next(0)).toEqual({ ok: true });
-    expect(run.loop.view(0).step).toBe("turn");
+    expect(run.loop.view(0).step).toBe(Step.Turn);
   });
 
   it("deals the next game by itself after the summary", () => {
     const run = start();
-    runTo(run, "gameSummary");
+    runTo(run, Step.GameSummary);
     expect(run.loop.view(0).until).toBe(run.clock.now() + 30_000);
     run.advance(29_999);
     expect(run.loop.view(0).gameNumber).toBe(1);
     run.advance(1);
-    expect(run.loop.view(0)).toMatchObject({ gameNumber: 2, step: "dealing" });
+    expect(run.loop.view(0)).toMatchObject({
+      gameNumber: 2,
+      step: Step.Dealing,
+    });
   });
 
   it("never waits for a person to play a card or name the trump", () => {
     const run = start();
-    runTo(run, "auctionWon");
+    runTo(run, Step.AuctionWon);
     run.advance(TIMINGS.auctionWon);
-    expect(run.loop.view(0).game.phase).toBe("choosingTrump");
+    expect(run.loop.view(0).game.phase).toBe(Phase.ChoosingTrump);
     expect(run.pending()).toBe(0);
     expect(run.loop.view(0).until).toBeNull();
     act(run.loop);
     run.loop.next(0);
-    expect(run.loop.view(0).game.phase).toBe("playing");
+    expect(run.loop.view(0).game.phase).toBe(Phase.Playing);
     expect(run.pending()).toBe(0);
   });
 });
@@ -285,11 +300,11 @@ describe("the bid timer", () => {
   it("stops once the auction is won", () => {
     const run = bidding();
     for (let i = 0; i < 3; i++) act(run.loop, "pass");
-    expect(run.loop.view(0).step).toBe("auctionWon");
+    expect(run.loop.view(0).step).toBe(Step.AuctionWon);
     // Only the pause is left
     expect(run.pending()).toBe(1);
     run.advance(TIMINGS.bidTimer * 2);
-    expect(run.loop.view(0).game.phase).toBe("choosingTrump");
+    expect(run.loop.view(0).game.phase).toBe(Phase.ChoosingTrump);
     expect(run.loop.view(0).game.auction).toHaveLength(4);
   });
 
@@ -338,7 +353,7 @@ describe("a refused move", () => {
     refused(bots, 1, { type: "pass", seat: 1 }, "notAPerson");
 
     const run = start();
-    runTo(run, "trickShown");
+    runTo(run, Step.TrickShown);
     for (const seat of SEATS) {
       expect(run.loop.view(seat).game.moves).toEqual([]);
       refused(run, seat, { type: "nextTrick" }, "loopOnly");
@@ -404,7 +419,7 @@ describe("a failing bot", () => {
   it("does not freeze the game, and is reported", () => {
     for (const bot of [throws, illegal, otherSeat, nothing]) {
       const run = start({ seats: SEATS.map(() => bot) });
-      while (run.loop.view(0).step !== "finished") run.tick();
+      while (run.loop.view(0).step !== Step.Finished) run.tick();
       expect(run.loop.view(0).results).toHaveLength(4);
       expect(run.problems.length).toBeGreaterThan(100);
       expect(run.problems[0]).toMatchObject({ source: "bot" });
@@ -431,7 +446,7 @@ describe("a listener", () => {
       throw new Error("broken");
     });
     run.loop.subscribe(() => told++);
-    while (run.loop.view(0).step !== "finished") run.tick();
+    while (run.loop.view(0).step !== Step.Finished) run.tick();
     expect(told).toBe(run.problems.length);
     expect(run.problems[0]).toMatchObject({ source: "listener" });
   });
@@ -440,10 +455,10 @@ describe("a listener", () => {
     const run = start();
     run.loop.subscribe(() => {
       const view = run.loop.view(0);
-      if (view.step === "contractShown") run.loop.next(0);
-      else if (view.step === "turn") act(run.loop);
+      if (view.step === Step.ContractShown) run.loop.next(0);
+      else if (view.step === Step.Turn) act(run.loop);
     });
-    while (run.loop.view(0).step !== "gameSummary") run.tick();
+    while (run.loop.view(0).step !== Step.GameSummary) run.tick();
     expect(run.problems).toEqual([]);
     expect(run.pending()).toBe(1);
   });
@@ -507,7 +522,7 @@ describe("a new loop", () => {
 
   it("can cut the last game's cards", () => {
     const first = start({ seats: GREEDY, length: 1 });
-    while (first.loop.view(0).step !== "finished") first.tick();
+    while (first.loop.view(0).step !== Step.Finished) first.tick();
     const deck: Card[] = first.loop
       .view(0)
       .game.tricks.flat()
@@ -526,6 +541,6 @@ describe("a new loop", () => {
     playWhitewash(run);
     expect(run.loop.view(0).game.result?.whitewash).toBe(true);
     expect(run.tick()).toBe(5000);
-    expect(run.loop.view(0).step).toBe("finished");
+    expect(run.loop.view(0).step).toBe(Step.Finished);
   });
 });

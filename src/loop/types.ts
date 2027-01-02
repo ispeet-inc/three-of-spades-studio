@@ -16,20 +16,21 @@ export interface Clock {
   clearTimeout: (timer: unknown) => void;
 }
 
-// What the loop is waiting for. Only during "turn" can a move be made
-export type Step =
-  | "dealing"
-  | "turn"
-  | "auctionWon"
+// What the loop is waiting for. Only during Turn can a move be made
+export enum Step {
+  Dealing = "dealing",
+  Turn = "turn",
+  AuctionWon = "auctionWon",
   // Trump and teammate card are on show until a person moves on
-  | "contractShown"
+  ContractShown = "contractShown",
   // The full trick is on show, then it is being collected. After the last card
   // of a game it is the last of view.game.tricks, not on the table
-  | "trickShown"
-  | "trickCollected"
-  | "whitewash"
-  | "gameSummary"
-  | "finished";
+  TrickShown = "trickShown",
+  TrickCollected = "trickCollected",
+  Whitewash = "whitewash",
+  GameSummary = "gameSummary",
+  Finished = "finished",
+}
 
 export interface LoopView extends SeriesView {
   step: Step;
@@ -76,7 +77,7 @@ export interface Loop {
   view: (seat: Seat) => LoopView;
   // A person's move for their own seat
   move: (seat: Seat, move: Move) => Outcome;
-  // A person moving on from "contractShown" or "gameSummary"
+  // A person moving on from ContractShown or GameSummary
   next: (seat: Seat) => Outcome;
   // Calls the listener after every change. Returns how to stop listening
   subscribe: (listener: () => void) => () => void;
