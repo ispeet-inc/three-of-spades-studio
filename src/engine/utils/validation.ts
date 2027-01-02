@@ -1,5 +1,5 @@
+import { DECK_SIZE, RANKS, SEATS, SUITS } from "../rules";
 import { MoveType } from "../types";
-import { RANKS, SEATS, SUITS } from "./cards";
 import type { Card, Move, Rank, Seat, Suit } from "../types";
 
 // Checks for values that come from a caller, who may send anything
@@ -25,15 +25,18 @@ export const isSeed = (value: unknown): value is number =>
   (value as number) >= 0 &&
   (value as number) <= 0xffffffff;
 
-// Whether it is all 40 cards, each one once
+// Whether it is a full deck, with every card once
 export const isDeck = (value: unknown): value is Card[] => {
-  if (!Array.isArray(value) || value.length !== 40) return false;
+  if (!Array.isArray(value) || value.length !== DECK_SIZE) return false;
   // Array.from turns holes into undefined, which every() would skip
   const cards: unknown[] = Array.from(value);
-  return (
-    cards.every(isCard) &&
-    new Set(cards.map(card => `${card.suit} ${card.rank}`)).size === 40
+  if (!cards.every(isCard)) return false;
+
+  // A set keeps one of each, so a card that is there twice makes it smaller
+  const differentCards = new Set(
+    cards.map(card => `${card.suit} ${card.rank}`)
   );
+  return differentCards.size === DECK_SIZE;
 };
 
 // Keeps only the two card fields, so nothing else gets into the game

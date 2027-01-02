@@ -1,31 +1,35 @@
+import {
+  FIVE_POINTS,
+  HIGH_CARD_POINTS,
+  LOWEST_HIGH_CARD,
+  NUMBER_OF_PLAYERS,
+  RANKS,
+  SUITS,
+  THREE_OF_SPADES_POINTS,
+} from "../rules";
 import { Suit } from "../types";
 import type { Card, Rank, Seat } from "../types";
 
-export const NUMBER_OF_PLAYERS = 4;
-export const SEATS: readonly Seat[] = [0, 1, 2, 3];
-export const SUITS: readonly Suit[] = [
-  Suit.Spades,
-  Suit.Hearts,
-  Suit.Clubs,
-  Suit.Diamonds,
-];
-export const RANKS: readonly Rank[] = [3, 5, 7, 8, 9, 10, 11, 12, 13, 14];
-
-export const TRICKS_PER_GAME = 10;
-
-// The seat to the left, whose turn is next
+// The next seat round the table. After the last seat comes seat 0 again
 export const nextSeat = (seat: Seat): Seat =>
   ((seat + 1) % NUMBER_OF_PLAYERS) as Seat;
 
-// All 40 cards, in order
-export const createDeck = (): Card[] =>
-  SUITS.flatMap(suit => RANKS.map(rank => ({ suit, rank })));
+// Every card once, in order
+export const createDeck = (): Card[] => {
+  const deck: Card[] = [];
+  for (const suit of SUITS) {
+    for (const rank of RANKS) {
+      deck.push({ suit, rank });
+    }
+  }
+  return deck;
+};
 
 // What a card is worth to the team that takes it
 export const cardPoints = ({ suit, rank }: Card): number => {
-  if (rank >= 10) return 10;
-  if (rank === 5) return 5;
-  if (rank === 3 && suit === Suit.Spades) return 30;
+  if (rank >= LOWEST_HIGH_CARD) return HIGH_CARD_POINTS;
+  if (rank === 5) return FIVE_POINTS;
+  if (rank === 3 && suit === Suit.Spades) return THREE_OF_SPADES_POINTS;
   return 0;
 };
 
@@ -33,7 +37,11 @@ export const cardPoints = ({ suit, rank }: Card): number => {
 export const sameCard = (a: Card, b: Card): boolean =>
   a.suit === b.suit && a.rank === b.rank;
 
-// By suit, then from low to high
+// Whether this card is among these cards
+export const includesCard = (cards: Card[], card: Card): boolean =>
+  cards.some(held => sameCard(held, card));
+
+// Group the cards by suit, and order each suit from low to high. Returns a copy
 export const sortCards = (cards: Card[]): Card[] =>
   [...cards].sort((a, b) => {
     if (a.suit === b.suit) return a.rank - b.rank;
