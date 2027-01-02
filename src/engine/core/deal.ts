@@ -16,7 +16,8 @@ export const shuffle = (
   return [shuffled, seed];
 };
 
-// Cut the deck at a random point, never at either end
+// Cut the deck: split it at a random point, never at either end, and put the
+// bottom part on top
 export const cut = (
   cards: Card[],
   seed: number
