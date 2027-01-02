@@ -53,14 +53,6 @@ export const createGame = (options: NewGameOptions): Result => {
   });
 };
 
-const PHASE_FOR_MOVE: Record<Move["type"], Phase> = {
-  [MoveType.Bid]: Phase.Bidding,
-  [MoveType.Pass]: Phase.Bidding,
-  [MoveType.ChooseTrump]: Phase.ChoosingTrump,
-  [MoveType.PlayCard]: Phase.Playing,
-  [MoveType.NextTrick]: Phase.TrickDone,
-};
-
 type MoveOf<T extends Move["type"]> = Extract<Move, { type: T }>;
 
 // Add the bid to the auction
@@ -119,6 +111,16 @@ const playCard = (game: Game, move: MoveOf<MoveType.PlayCard>): Result => {
 // Clear a full trick off the table
 const nextTrick = (game: Game): Result =>
   accept({ ...game, table: [], tricks: [...game.tricks, game.table] });
+
+// The phase in which each move is allowed. applyMove refuses a move made in any
+// other phase, such as a card played during the bidding
+const PHASE_FOR_MOVE: Record<MoveType, Phase> = {
+  [MoveType.Bid]: Phase.Bidding,
+  [MoveType.Pass]: Phase.Bidding,
+  [MoveType.ChooseTrump]: Phase.ChoosingTrump,
+  [MoveType.PlayCard]: Phase.Playing,
+  [MoveType.NextTrick]: Phase.TrickDone,
+};
 
 // Returns a new game and leaves the one it is given untouched. The move is
 // checked in full; the game must be one that this engine made.
