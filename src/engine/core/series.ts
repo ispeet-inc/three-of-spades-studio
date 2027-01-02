@@ -37,8 +37,9 @@ const accept = (series: Series): SeriesResult => ({ ok: true, series });
 
 // The seed picks who opens the first game, and then deals it
 export const createSeries = (options: NewSeriesOptions): SeriesResult => {
-  if (!isObject(options) || !isSeed(options.seed))
+  if (!isObject(options) || !isSeed(options.seed)) {
     return reject(Rejection.BadSeed);
+  }
   const { seed, length, deck } = options;
   if (length !== 1 && length !== 4) return reject(Rejection.BadLength);
 
@@ -84,8 +85,9 @@ export const seriesWinners = (series: Series): Seat[] => {
 // The next seat opens, with the last game's cards cut. The finished game's
 // nextSeed seeds the deal
 export const startNextGame = (series: Series): SeriesResult => {
-  if (phaseOf(series.game) !== Phase.GameOver)
+  if (phaseOf(series.game) !== Phase.GameOver) {
     return reject(Rejection.GameNotOver);
+  }
   if (isSeriesOver(series)) return reject(Rejection.SeriesOver);
 
   const created = createGame({

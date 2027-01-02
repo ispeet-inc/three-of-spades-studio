@@ -19,6 +19,8 @@ import {
   type Move,
   type Seat,
   Phase,
+  MoveType,
+  Suit,
 } from "../../engine";
 import { shuffle } from "../../engine/core/deal";
 import { nextRandom } from "../../engine/utils/random";
@@ -89,24 +91,24 @@ const dealOld = (deck: Card[], seed: number, opener: Seat): OldState => {
 // The old reducer's action for an engine move
 const actionFor = (state: OldState, move: Move) => {
   switch (move.type) {
-    case "bid":
+    case MoveType.Bid:
       return placeBid({ playerIndex: move.seat, bidAmount: move.amount });
-    case "pass":
+    case MoveType.Pass:
       return passBid({ playerIndex: move.seat });
-    case "chooseTrump":
+    case MoveType.ChooseTrump:
       return setBidAndTrump({
         trumpSuite: SUITS.indexOf(move.trump),
         bidder: move.seat,
         teammateCard: toOld(move.teammateCard),
       });
-    case "playCard": {
+    case MoveType.PlayCard: {
       const { hash } = toOld(move.card);
       const cardIndex = state.playerState.players[move.seat].hand.findIndex(
         card => card.hash === hash
       );
       return playCard({ playerIndex: move.seat, cardIndex });
     }
-    case "nextTrick":
+    case MoveType.NextTrick:
       return startNewTrick();
   }
 };
@@ -122,19 +124,26 @@ const oldApp = (preloaded: OldState, agent: string) => {
       const { playerIndex, cardIndex } = action.payload;
       const held = state.playerState.players[playerIndex].hand[cardIndex];
       answer = {
-        type: "playCard",
+        type: MoveType.PlayCard,
         seat: playerIndex as Seat,
         card: toNew(held),
       };
     } else if (asking && placeBid.match(action)) {
       const { playerIndex, bidAmount } = action.payload;
-      answer = { type: "bid", seat: playerIndex as Seat, amount: bidAmount };
+      answer = {
+        type: MoveType.Bid,
+        seat: playerIndex as Seat,
+        amount: bidAmount,
+      };
     } else if (asking && passBid.match(action)) {
-      answer = { type: "pass", seat: action.payload.playerIndex as Seat };
+      answer = {
+        type: MoveType.Pass,
+        seat: action.payload.playerIndex as Seat,
+      };
     } else if (asking && setBidAndTrump.match(action)) {
       const { trumpSuite, bidder, teammateCard } = action.payload;
       answer = {
-        type: "chooseTrump",
+        type: MoveType.ChooseTrump,
         seat: bidder as Seat,
         trump: SUITS[trumpSuite],
         teammateCard: toNew(teammateCard),
@@ -233,7 +242,7 @@ const compare = async (
         tally.asked[phase]++;
         const failed = vi.mocked(console.error).mock.calls.length > errors;
         if (failed || !answer || !applyMove(game, answer).ok) {
-          const bid = answer?.type === "bid" ? ` ${answer.amount}` : "";
+          const bid = answer?.type === MoveType.Bid ? ` ${answer.amount}` : "";
           tally.oldFailed.push(`${phase}${bid}`);
         } else {
           expect(chosen, `seed ${seed}, ${phase}`).toEqual(answer);
@@ -291,8 +300,8 @@ describe("the new bots and the old ones", () => {
       expect.any(TypeError)
     );
     expect(greedyBot(playerView(game, 0), 0)[0]).toMatchObject({
-      trump: "spades",
-      teammateCard: card(14, "hearts"),
+      trump: Suit.Spades,
+      teammateCard: card(14, Suit.Hearts),
     });
   });
 

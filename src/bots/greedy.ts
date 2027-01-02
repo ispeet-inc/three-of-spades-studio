@@ -6,8 +6,10 @@ import {
   sameCard,
   SUITS,
   Phase,
+  MoveType,
+  Suit,
 } from "../engine";
-import type { Card, Move, PlayerView, Suit } from "../engine";
+import type { Card, Move, PlayerView } from "../engine";
 import {
   bestToGiveAway,
   CARDS_PER_SUIT,
@@ -44,10 +46,10 @@ const bidCeiling = (hand: Card[]) => {
 // Makes the smallest raise the hand is worth, or passes
 const chooseBid = (view: PlayerView): Move => {
   // Bids are listed from low to high
-  const lowest = view.moves.find(move => move.type === "bid");
-  return lowest?.type === "bid" && lowest.amount <= bidCeiling(view.hand)
+  const lowest = view.moves.find(move => move.type === MoveType.Bid);
+  return lowest?.type === MoveType.Bid && lowest.amount <= bidCeiling(view.hand)
     ? lowest
-    : { type: "pass", seat: view.seat };
+    : { type: MoveType.Pass, seat: view.seat };
 };
 
 // The longest suit, or the one with the higher cards if two are as long
@@ -75,9 +77,9 @@ const teammateScore = (card: Card, trump: Suit, hand: Card[]) => {
         : 0.15 - (12 - card.rank) * 0.015;
   let boost = 1;
   if (card.suit === trump) boost *= 1.5;
-  if (card.suit === "spades") {
+  if (card.suit === Suit.Spades) {
     // The teammate may then take the 3 of Spades
-    if (holds(hand, { suit: "spades", rank: 3 })) boost *= 2;
+    if (holds(hand, { suit: Suit.Spades, rank: 3 })) boost *= 2;
     boost *= 1.6;
   }
   return Math.round(boost * score * 100) / 100;
@@ -126,7 +128,7 @@ const chooseTeammateCard = (hand: Card[], trump: Suit): Card => {
 const chooseTrump = (view: PlayerView): Move => {
   const trump = bestTrump(view.hand);
   return {
-    type: "chooseTrump",
+    type: MoveType.ChooseTrump,
     seat: view.seat,
     trump,
     teammateCard: chooseTeammateCard(view.hand, trump),
@@ -276,7 +278,11 @@ const chooseCard = (view: PlayerView): Move => {
     : ofSuit(view.hand, first.suit).length
       ? followSuit
       : cutOrDiscard;
-  return { type: "playCard", seat: view.seat, card: choose(view, facts) };
+  return {
+    type: MoveType.PlayCard,
+    seat: view.seat,
+    card: choose(view, facts),
+  };
 };
 
 // The move for whichever phase the game is in

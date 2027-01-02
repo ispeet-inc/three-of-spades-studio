@@ -1,6 +1,6 @@
 // What a seat can work out from its view while the cards are played
-import { bidWinner, SEATS, trickWinner } from "../../engine";
-import type { Card, PlayerView, Seat, Suit } from "../../engine";
+import { bidWinner, SEATS, trickWinner, Suit } from "../../engine";
+import type { Card, PlayerView, Seat } from "../../engine";
 import { holds } from "./cards";
 
 export interface TableFacts {
@@ -41,10 +41,10 @@ export const tableFacts = (view: PlayerView): TableFacts => {
   }
 
   const missing: TableFacts["missing"] = {
-    spades: new Set(),
-    hearts: new Set(),
-    clubs: new Set(),
-    diamonds: new Set(),
+    [Suit.Spades]: new Set(),
+    [Suit.Hearts]: new Set(),
+    [Suit.Clubs]: new Set(),
+    [Suit.Diamonds]: new Set(),
   };
   for (const trick of [...tricks, table]) {
     for (const played of trick) {
