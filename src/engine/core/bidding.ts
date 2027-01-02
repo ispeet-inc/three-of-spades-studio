@@ -1,7 +1,8 @@
 // The auction is the list of every bid and pass, in order. The current bid, who
 // is next and who has won are all read from that list
+import { Rejection } from "../types";
 import { NUMBER_OF_PLAYERS, nextSeat } from "../utils/cards";
-import type { AuctionCall, Rejection, Seat } from "../types";
+import type { AuctionCall, Seat } from "../types";
 
 export const OPENING_BID = 165;
 export const MAX_BID = 250;
@@ -24,9 +25,9 @@ const isBidStep = (amount: number): boolean => {
 
 // Why this bid is not allowed, or null if it is
 export const bidError = (current: number, amount: number): Rejection | null => {
-  if (amount > MAX_BID) return "bidTooHigh";
-  if (amount < minimumRaise(current)) return "bidTooLow";
-  if (!isBidStep(amount)) return "bidStep";
+  if (amount > MAX_BID) return Rejection.BidTooHigh;
+  if (amount < minimumRaise(current)) return Rejection.BidTooLow;
+  if (!isBidStep(amount)) return Rejection.BidStep;
   return null;
 };
 
