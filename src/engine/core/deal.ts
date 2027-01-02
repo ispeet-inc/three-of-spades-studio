@@ -22,15 +22,29 @@ export const cut = (
   seed: number
 ): [cards: Card[], nextSeed: number] => {
   const [below, nextSeed] = randomBelow(seed, cards.length - 1);
-  const point = below + 1;
-  return [[...cards.slice(point), ...cards.slice(0, point)], nextSeed];
+  const cutPoint = below + 1;
+  const top = cards.slice(0, cutPoint);
+  const bottom = cards.slice(cutPoint);
+  return [[...bottom, ...top], nextSeed];
 };
+
+// Cut the deck, then cut it again
+export const cutTwice = (
+  cards: Card[],
+  seed: number
+): [cards: Card[], nextSeed: number] => {
+  const [cutOnce, nextSeed] = cut(cards, seed);
+  return cut(cutOnce, nextSeed);
+};
+
+// How many cards each seat gets in each round of dealing
+const CARDS_PER_ROUND = [4, 4, 2];
 
 // Seat 0 is dealt first: 4 cards each, then 4 again, then 2
 export const deal = (deck: Card[]): Card[][] => {
   const hands: Card[][] = SEATS.map(() => []);
   let dealt = 0;
-  for (const count of [4, 4, 2]) {
+  for (const count of CARDS_PER_ROUND) {
     for (const hand of hands) {
       hand.push(...deck.slice(dealt, dealt + count));
       dealt += count;

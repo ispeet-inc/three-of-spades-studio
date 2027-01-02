@@ -34,20 +34,22 @@ export const cardsInPlayOrder = (game: Game): Card[] =>
 export const teammateOf = (game: Game): Seat | null => {
   if (!game.contract) return null;
   const { teammateCard } = game.contract;
-  const holds = (card: Card) => sameCard(card, teammateCard);
-  return (
-    allPlayedCards(game).find(played => holds(played.card))?.seat ??
-    SEATS.find(seat => game.hands[seat].some(holds)) ??
-    null
+  const isTeammateCard = (card: Card) => sameCard(card, teammateCard);
+
+  const playedTeammateCard = allPlayedCards(game).find(played =>
+    isTeammateCard(played.card)
   );
+  if (playedTeammateCard) return playedTeammateCard.seat;
+
+  const holder = SEATS.find(seat => game.hands[seat].some(isTeammateCard));
+  return holder ?? null;
 };
 
 // Whether the teammate card has been played
 export const isTeammateRevealed = (game: Game): boolean => {
-  const card = game.contract?.teammateCard;
-  return (
-    !!card && cardsInPlayOrder(game).some(played => sameCard(played, card))
-  );
+  if (!game.contract) return false;
+  const { teammateCard } = game.contract;
+  return cardsInPlayOrder(game).some(card => sameCard(card, teammateCard));
 };
 
 // Secret until the teammate is revealed, as it depends on who that is
@@ -55,11 +57,15 @@ export const teamPoints = (game: Game): TeamPoints => {
   const points: TeamPoints = { bidding: 0, defending: 0 };
   if (!game.contract) return points;
 
+  const { trump } = game.contract;
   const biddingTeam = [bidWinner(game.auction), teammateOf(game)];
   for (const trick of completedTricks(game)) {
-    const winner = trickWinner(trick, game.contract.trump);
-    const team = biddingTeam.includes(winner) ? "bidding" : "defending";
-    points[team] += trickPoints(trick);
+    const winner = trickWinner(trick, trump);
+    if (biddingTeam.includes(winner)) {
+      points.bidding += trickPoints(trick);
+    } else {
+      points.defending += trickPoints(trick);
+    }
   }
   return points;
 };
@@ -75,12 +81,15 @@ export const gameResult = (game: Game): GameResult | null => {
   const bidMade = points.bidding >= bid;
   const whitewash = points.bidding === MAX_BID;
 
+  const whitewashBonus = whitewash ? WHITEWASH_BONUS : 0;
   const scores = SEATS.map(seat => {
-    const onBiddingTeam = seat === winner || seat === teammate;
-    if (!bidMade) return onBiddingTeam ? 0 : bid;
-    if (!onBiddingTeam) return 0;
-    const bonus = seat === winner ? BID_WINNER_BONUS : 0;
-    return bid + bonus + (whitewash ? WHITEWASH_BONUS : 0);
+    const isBidWinner = seat === winner;
+    const isDefender = !isBidWinner && seat !== teammate;
+
+    if (isDefender) return bidMade ? 0 : bid;
+    if (!bidMade) return 0;
+    if (isBidWinner) return bid + BID_WINNER_BONUS + whitewashBonus;
+    return bid + whitewashBonus;
   });
 
   return {

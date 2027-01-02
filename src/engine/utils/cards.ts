@@ -29,6 +29,7 @@ export const sameCard = (a: Card, b: Card): boolean =>
 
 // By suit, then from low to high
 export const sortCards = (cards: Card[]): Card[] =>
-  [...cards].sort(
-    (a, b) => SUITS.indexOf(a.suit) - SUITS.indexOf(b.suit) || a.rank - b.rank
-  );
+  [...cards].sort((a, b) => {
+    if (a.suit === b.suit) return a.rank - b.rank;
+    return SUITS.indexOf(a.suit) - SUITS.indexOf(b.suit);
+  });
