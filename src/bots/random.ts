@@ -1,4 +1,11 @@
-import { currentBid, MAX_BID, randomBelow, SUITS, Phase } from "../engine";
+import {
+  currentBid,
+  MAX_BID,
+  randomBelow,
+  SUITS,
+  Phase,
+  MoveType,
+} from "../engine";
 import type { Card, Move, PlayerView } from "../engine";
 import { ofSuit } from "./utils/cards";
 import type { Bot } from "./types";
@@ -28,8 +35,10 @@ const choose = (
 
   switch (view.phase) {
     case Phase.Bidding: {
-      const pass: Move = { type: "pass", seat };
-      const bids = moves.flatMap(move => (move.type === "bid" ? [move] : []));
+      const pass: Move = { type: MoveType.Pass, seat };
+      const bids = moves.flatMap(move =>
+        move.type === MoveType.Bid ? [move] : []
+      );
       if (!bids.length || below(2) === 0) return pass;
       // The smallest raise, or else 10 more where that is allowed
       const bid = currentBid(view.auction);
@@ -39,13 +48,13 @@ const choose = (
     case Phase.ChoosingTrump: {
       const trump = pick([...SUITS]);
       const named = moves.filter(
-        move => move.type === "chooseTrump" && move.trump === trump
+        move => move.type === MoveType.ChooseTrump && move.trump === trump
       );
       return pick(named);
     }
     case Phase.Playing: {
       const card = chooseCard(view, hand, below, pick);
-      return { type: "playCard", seat, card };
+      return { type: MoveType.PlayCard, seat, card };
     }
     default:
       return moves[0];

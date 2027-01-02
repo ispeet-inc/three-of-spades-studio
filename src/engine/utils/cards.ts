@@ -1,8 +1,14 @@
-import type { Card, Rank, Seat, Suit } from "../types";
+import { Suit } from "../types";
+import type { Card, Rank, Seat } from "../types";
 
 export const NUMBER_OF_PLAYERS = 4;
 export const SEATS: readonly Seat[] = [0, 1, 2, 3];
-export const SUITS: readonly Suit[] = ["spades", "hearts", "clubs", "diamonds"];
+export const SUITS: readonly Suit[] = [
+  Suit.Spades,
+  Suit.Hearts,
+  Suit.Clubs,
+  Suit.Diamonds,
+];
 export const RANKS: readonly Rank[] = [3, 5, 7, 8, 9, 10, 11, 12, 13, 14];
 
 export const TRICKS_PER_GAME = 10;
@@ -19,7 +25,7 @@ export const createDeck = (): Card[] =>
 export const cardPoints = ({ suit, rank }: Card): number => {
   if (rank >= 10) return 10;
   if (rank === 5) return 5;
-  if (rank === 3 && suit === "spades") return 30;
+  if (rank === 3 && suit === Suit.Spades) return 30;
   return 0;
 };
 

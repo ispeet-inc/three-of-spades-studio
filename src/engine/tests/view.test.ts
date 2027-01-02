@@ -1,4 +1,4 @@
-import { Phase } from "../types";
+import { MoveType, Phase, Suit } from "../types";
 import { describe, expect, it } from "vitest";
 import { bidWinner } from "../core/bidding";
 import { sameCard, SEATS, sortCards } from "../utils/cards";
@@ -73,11 +73,11 @@ const swapped = (dealt: Game, moves: Move[], one: Card, two: Card) => {
   return game;
 };
 
-const playing = (teammateCard = card(14, "hearts")) =>
+const playing = (teammateCard = card(14, Suit.Hearts)) =>
   move(allPass(oneSuitEach()), {
-    type: "chooseTrump",
+    type: MoveType.ChooseTrump,
     seat: 0,
-    trump: "spades",
+    trump: Suit.Spades,
     teammateCard,
   });
 
@@ -194,10 +194,18 @@ describe("a view", () => {
     for (const seat of SEATS) {
       expect(playerView(game, seat).teammate).toBeNull();
     }
-    expect(playerView(game, 1).hand).toContainEqual(card(14, "hearts"));
-    game = move(game, { type: "playCard", seat: 0, card: card(3, "spades") });
+    expect(playerView(game, 1).hand).toContainEqual(card(14, Suit.Hearts));
+    game = move(game, {
+      type: MoveType.PlayCard,
+      seat: 0,
+      card: card(3, Suit.Spades),
+    });
     expect(playerView(game, 0).teammate).toBeNull();
-    game = move(game, { type: "playCard", seat: 1, card: card(14, "hearts") });
+    game = move(game, {
+      type: MoveType.PlayCard,
+      seat: 1,
+      card: card(14, Suit.Hearts),
+    });
     for (const seat of SEATS) {
       expect(playerView(game, seat).teammate).toBe(1);
     }
