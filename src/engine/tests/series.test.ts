@@ -1,3 +1,4 @@
+import { MoveType, Rejection } from "../types";
 import { describe, expect, it } from "vitest";
 import { createDeck, nextSeat, SEATS } from "../utils/cards";
 import { deal } from "../core/deal";
@@ -52,13 +53,13 @@ describe("a new series", () => {
   it("rejects bad options", () => {
     const create = (options: unknown) =>
       why(createSeries(options as NewSeriesOptions));
-    expect(create(undefined)).toBe("badSeed");
-    expect(create({ seed: -1, length: 4 })).toBe("badSeed");
+    expect(create(undefined)).toBe(Rejection.BadSeed);
+    expect(create({ seed: -1, length: 4 })).toBe(Rejection.BadSeed);
     for (const length of [0, 2, 5, "4", undefined]) {
-      expect(create({ seed: 1, length })).toBe("badLength");
+      expect(create({ seed: 1, length })).toBe(Rejection.BadLength);
     }
     expect(create({ seed: 1, length: 4, deck: createDeck().slice(1) })).toBe(
-      "badDeck"
+      Rejection.BadDeck
     );
   });
 
@@ -113,7 +114,7 @@ describe("a series of 4", () => {
   });
 
   it("starts no game after the last one", () => {
-    expect(why(startNextGame(games[3]))).toBe("seriesOver");
+    expect(why(startNextGame(games[3]))).toBe(Rejection.SeriesOver);
   });
 
   it("has winners only once it is over", () => {
@@ -141,19 +142,19 @@ describe("a series of 4", () => {
 
 describe("a series", () => {
   it("starts the next game only when this one is over", () => {
-    expect(why(startNextGame(newSeries(1)))).toBe("gameNotOver");
+    expect(why(startNextGame(newSeries(1)))).toBe(Rejection.GameNotOver);
   });
 
   it("passes on why a move was rejected", () => {
-    expect(why(applySeriesMove(newSeries(1), { type: "nextTrick" }))).toBe(
-      "wrongPhase"
-    );
+    expect(
+      why(applySeriesMove(newSeries(1), { type: MoveType.NextTrick }))
+    ).toBe(Rejection.WrongPhase);
   });
 
   it("of one game ends after it", () => {
     const series = playOut(newSeries(4, 1));
     expect(isSeriesOver(series)).toBe(true);
-    expect(why(startNextGame(series))).toBe("seriesOver");
+    expect(why(startNextGame(series))).toBe(Rejection.SeriesOver);
   });
 
   it("shares a win between all seats tied for first", () => {

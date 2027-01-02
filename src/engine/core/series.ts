@@ -1,10 +1,10 @@
-import { Phase } from "../types";
+import { Phase, Rejection } from "../types";
 import { NUMBER_OF_PLAYERS, nextSeat, SEATS } from "../utils/cards";
 import { applyMove, createGame } from "./game";
 import { randomBelow } from "../utils/random";
 import { gameResult, cardsInPlayOrder, type GameResult } from "./scoring";
 import { phaseOf } from "./stages";
-import type { Card, Game, Move, Rejection, Seat } from "../types";
+import type { Card, Game, Move, Seat } from "../types";
 import { isObject, isSeed } from "../utils/validation";
 
 // A single game, or a series of 4
@@ -37,9 +37,10 @@ const accept = (series: Series): SeriesResult => ({ ok: true, series });
 
 // The seed picks who opens the first game, and then deals it
 export const createSeries = (options: NewSeriesOptions): SeriesResult => {
-  if (!isObject(options) || !isSeed(options.seed)) return reject("badSeed");
+  if (!isObject(options) || !isSeed(options.seed))
+    return reject(Rejection.BadSeed);
   const { seed, length, deck } = options;
-  if (length !== 1 && length !== 4) return reject("badLength");
+  if (length !== 1 && length !== 4) return reject(Rejection.BadLength);
 
   const [opener, dealSeed] = randomBelow(seed, NUMBER_OF_PLAYERS);
   const created = createGame({ seed: dealSeed, opener: opener as Seat, deck });
@@ -83,8 +84,9 @@ export const seriesWinners = (series: Series): Seat[] => {
 // The next seat opens, with the last game's cards cut. The finished game's
 // nextSeed seeds the deal
 export const startNextGame = (series: Series): SeriesResult => {
-  if (phaseOf(series.game) !== Phase.GameOver) return reject("gameNotOver");
-  if (isSeriesOver(series)) return reject("seriesOver");
+  if (phaseOf(series.game) !== Phase.GameOver)
+    return reject(Rejection.GameNotOver);
+  if (isSeriesOver(series)) return reject(Rejection.SeriesOver);
 
   const created = createGame({
     seed: series.game.nextSeed,
