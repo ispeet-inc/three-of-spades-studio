@@ -71,8 +71,67 @@ const runTo = (run: Running, step: Step) => {
   throw new Error(`Never reached ${step}`);
 };
 
+// Seat 0 is dealt every spade, so wins every trick with spades as trumps
+const startWhitewash = (length: LoopOptions["length"]) => {
+  const seed = 3;
+  const [, dealSeed] = randomBelow(seed, SEATS.length);
+  return start({ seed, length, deck: stackedDeck(suitHands(), dealSeed) });
+};
+
+// Has seat 0 win the auction and then every trick
+const playWhitewash = (run: Running) => {
+  run.advance(TIMINGS.dealing);
+  while (run.loop.view(0).game.phase === "bidding") {
+    if (run.loop.view(0).step !== "turn") break;
+    act(run.loop, run.loop.view(0).game.turn === 0 ? "bid" : "pass");
+  }
+  runTo(run, "whitewash");
+};
+
 // Everything that any seat can see
 const allViews = (loop: Loop) => JSON.stringify(SEATS.map(loop.view));
+
+// The whole flow of the loop: the steps that may follow each step
+const NEXT_STEPS: Record<Step, Step[]> = {
+  dealing: ["turn"],
+  turn: ["turn", "auctionWon", "contractShown", "trickShown"],
+  auctionWon: ["turn"],
+  contractShown: ["turn"],
+  trickShown: ["trickCollected"],
+  trickCollected: ["turn", "whitewash", "gameSummary", "finished"],
+  whitewash: ["gameSummary", "finished"],
+  gameSummary: ["dealing"],
+  finished: [],
+};
+
+describe("the steps", () => {
+  it("follow each other only as the table says, and in every way it says", () => {
+    const seen = new Set<string>();
+    // Notes every change of step from here on
+    const watch = (run: Running) => {
+      let last = run.loop.view(0).step;
+      run.loop.subscribe(() => {
+        const { step } = run.loop.view(0);
+        seen.add(`${last} > ${step}`);
+        last = step;
+      });
+      return run;
+    };
+
+    runTo(watch(start({ seats: GREEDY })), "finished");
+    runTo(watch(start()), "finished");
+    for (const length of [1, 4] as const) {
+      const run = watch(startWhitewash(length));
+      playWhitewash(run);
+      runTo(run, "finished");
+    }
+
+    const allowed = Object.entries(NEXT_STEPS).flatMap(([step, next]) =>
+      next.map(to => `${step} > ${to}`)
+    );
+    expect([...seen].sort()).toEqual(allowed.sort());
+  });
+});
 
 describe("a series of bots", () => {
   it("plays all 4 games with nothing to report", () => {
@@ -463,20 +522,8 @@ describe("a new loop", () => {
   });
 
   it("celebrates a whitewash before the result", () => {
-    // Seat 0 is dealt every spade, so wins every trick with spades as trumps
-    const seed = 3;
-    const [, dealSeed] = randomBelow(seed, SEATS.length);
-    const run = start({
-      seed,
-      length: 1,
-      deck: stackedDeck(suitHands(), dealSeed),
-    });
-    run.advance(TIMINGS.dealing);
-    while (run.loop.view(0).game.phase === "bidding") {
-      if (run.loop.view(0).step !== "turn") break;
-      act(run.loop, run.loop.view(0).game.turn === 0 ? "bid" : "pass");
-    }
-    runTo(run, "whitewash");
+    const run = startWhitewash(1);
+    playWhitewash(run);
     expect(run.loop.view(0).game.result?.whitewash).toBe(true);
     expect(run.tick()).toBe(5000);
     expect(run.loop.view(0).step).toBe("finished");
