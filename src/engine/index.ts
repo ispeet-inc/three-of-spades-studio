@@ -2,7 +2,8 @@
 // Everything outside this folder imports from here.
 // README.md has a map of the files
 export { bidWinner, currentBid } from "./core/bidding";
-export { cardPoints, createDeck, sameCard } from "./utils/cards";
+export { cardPoints, createDeck, includesCard, sameCard } from "./utils/cards";
+export { randomBelow } from "./utils/random";
 export { applyMove, createGame, legalMoves } from "./core/game";
 export {
   gameResult,
@@ -35,6 +36,7 @@ export {
 } from "./core/view";
 export {
   GAMES_PER_SERIES,
+  DECK_SIZE,
   MAX_BID,
   NUMBER_OF_PLAYERS,
   OPENING_BID,
