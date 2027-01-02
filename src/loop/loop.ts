@@ -1,4 +1,4 @@
-import { Step } from "./types";
+import { LoopRejection, Step } from "./types";
 import {
   NUMBER_OF_PLAYERS,
   applySeriesMove,
@@ -14,6 +14,8 @@ import {
   type Move,
   type Seat,
   Phase,
+  MoveType,
+  Rejection,
 } from "../engine";
 import type { Bot } from "../bots";
 import type {
@@ -34,7 +36,7 @@ const refuse = (reason: Refusal): Outcome => ({ ok: false, reason });
 export const createLoop = (options: LoopOptions): LoopResult => {
   const { seed, length, clock, deck, onError } = options;
   if (options.seats?.length !== NUMBER_OF_PLAYERS) {
-    return { ok: false, reason: "badSeats" };
+    return { ok: false, reason: LoopRejection.BadSeats };
   }
   const seats = [...options.seats];
   const created = createSeries({ seed, length, deck });
@@ -105,7 +107,7 @@ export const createLoop = (options: LoopOptions): LoopResult => {
 
     if (phase === Phase.Bidding) {
       until = clock.now() + TIMINGS.bidTimer;
-      after(TIMINGS.bidTimer, () => play({ type: "pass", seat }));
+      after(TIMINGS.bidTimer, () => play({ type: MoveType.Pass, seat }));
     }
     if (player !== "person") {
       const thinking = {
@@ -147,8 +149,8 @@ export const createLoop = (options: LoopOptions): LoopResult => {
     try {
       const [move, nextSeed] = bot(playerView(series.game, seat), botSeed);
       botSeed = nextSeed;
-      if (move.type !== "nextTrick" && move.seat === seat) chosen = move;
-      else error = "notYourSeat";
+      if (move.type !== MoveType.NextTrick && move.seat === seat) chosen = move;
+      else error = LoopRejection.NotYourSeat;
     } catch (thrown) {
       error = thrown;
     }
@@ -171,7 +173,7 @@ export const createLoop = (options: LoopOptions): LoopResult => {
   // Starts the next trick, or ends the game after the last one
   const clearTrick = () => {
     if (phaseOf(series.game) === Phase.GameOver) return finishGame();
-    const applied = applySeriesMove(series, { type: "nextTrick" });
+    const applied = applySeriesMove(series, { type: MoveType.NextTrick });
     if (applied.ok === false) return;
     series = applied.series;
     startTurn();
@@ -209,25 +211,28 @@ export const createLoop = (options: LoopOptions): LoopResult => {
 
   // A person's move, for their own seat and in time
   const move = (seat: Seat, chosen: Move): Outcome => {
-    if (stopped) return refuse("stopped");
-    if (seats[seat] !== "person") return refuse("notAPerson");
-    if (typeof chosen !== "object" || chosen === null) return refuse("badMove");
+    if (stopped) return refuse(LoopRejection.Stopped);
+    if (seats[seat] !== "person") return refuse(LoopRejection.NotAPerson);
+    if (typeof chosen !== "object" || chosen === null)
+      return refuse(Rejection.BadMove);
     // The loop clears the table itself, after the pause
-    if (chosen.type === "nextTrick") return refuse("loopOnly");
-    if (chosen.seat !== seat) return refuse("notYourSeat");
-    if (step !== Step.Turn) return refuse("notNow");
+    if (chosen.type === MoveType.NextTrick)
+      return refuse(LoopRejection.LoopOnly);
+    if (chosen.seat !== seat) return refuse(LoopRejection.NotYourSeat);
+    if (step !== Step.Turn) return refuse(LoopRejection.NotNow);
     // The timer may be late to fire, in a tab in the background
-    if (until !== null && clock.now() >= until) return refuse("tooLate");
+    if (until !== null && clock.now() >= until)
+      return refuse(LoopRejection.TooLate);
     return play(chosen);
   };
 
   // A person moving on from a step that waits for them
   const next = (seat: Seat): Outcome => {
-    if (stopped) return refuse("stopped");
-    if (seats[seat] !== "person") return refuse("notAPerson");
+    if (stopped) return refuse(LoopRejection.Stopped);
+    if (seats[seat] !== "person") return refuse(LoopRejection.NotAPerson);
     if (step === Step.ContractShown) startTurn();
     else if (step === Step.GameSummary) nextGame();
-    else return refuse("notWaiting");
+    else return refuse(LoopRejection.NotWaiting);
     return done;
   };
 

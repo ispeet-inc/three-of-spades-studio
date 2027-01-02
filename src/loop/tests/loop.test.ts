@@ -1,4 +1,4 @@
-import { Step } from "../types";
+import { LoopRejection, Step } from "../types";
 import { describe, expect, it } from "vitest";
 import { greedyBot, randomBot, type Bot } from "../../bots";
 import {
@@ -10,6 +10,9 @@ import {
   type Move,
   type Seat,
   Phase,
+  MoveType,
+  Rejection,
+  Suit,
 } from "../../engine";
 import {
   card,
@@ -66,7 +69,7 @@ const runTo = (run: Running, step: Step) => {
     // A person's bid: pass, so that the auction ends
     else if (view.step === Step.Turn && view.game.phase === Phase.Bidding) {
       const { seat, moves } = onTurn(run.loop).game;
-      const pass = moves.find(move => move.type === "pass") as Move;
+      const pass = moves.find(move => move.type === MoveType.Pass) as Move;
       if (run.loop.move(seat, pass).ok === false) run.tick();
     } else run.tick();
   }
@@ -85,7 +88,10 @@ const playWhitewash = (run: Running) => {
   run.advance(TIMINGS.dealing);
   while (run.loop.view(0).game.phase === Phase.Bidding) {
     if (run.loop.view(0).step !== Step.Turn) break;
-    act(run.loop, run.loop.view(0).game.turn === 0 ? "bid" : "pass");
+    act(
+      run.loop,
+      run.loop.view(0).game.turn === 0 ? MoveType.Bid : MoveType.Pass
+    );
   }
   runTo(run, Step.Whitewash);
 };
@@ -217,7 +223,10 @@ describe("a series with people", () => {
     const run = start({ seats: ["person", greedyBot, greedyBot, greedyBot] });
     runTo(run, Step.ContractShown);
     expect(run.pending()).toBe(0);
-    expect(run.loop.next(1)).toEqual({ ok: false, reason: "notAPerson" });
+    expect(run.loop.next(1)).toEqual({
+      ok: false,
+      reason: LoopRejection.NotAPerson,
+    });
     expect(run.loop.view(0).game.moves).toEqual([]);
     expect(run.loop.next(0)).toEqual({ ok: true });
     expect(run.loop.view(0).step).toBe(Step.Turn);
@@ -273,7 +282,7 @@ describe("the bid timer", () => {
 
   it("restarts on each turn, after a bid as after a pass", () => {
     const run = bidding();
-    for (const type of ["bid", "pass"] as const) {
+    for (const type of [MoveType.Bid, MoveType.Pass] as const) {
       run.advance(20_000);
       act(run.loop, type);
       const second = run.loop.view(0).game.turn;
@@ -289,7 +298,7 @@ describe("the bid timer", () => {
     const first = run.loop.view(0).game.turn;
     for (let i = 0; i < SEATS.length; i++) {
       run.advance(5000);
-      act(run.loop, "bid");
+      act(run.loop, MoveType.Bid);
       expect(run.pending()).toBe(1);
     }
     expect(run.loop.view(0).game.turn).toBe(first);
@@ -299,7 +308,7 @@ describe("the bid timer", () => {
 
   it("stops once the auction is won", () => {
     const run = bidding();
-    for (let i = 0; i < 3; i++) act(run.loop, "pass");
+    for (let i = 0; i < 3; i++) act(run.loop, MoveType.Pass);
     expect(run.loop.view(0).step).toBe(Step.AuctionWon);
     // Only the pause is left
     expect(run.pending()).toBe(1);
@@ -314,7 +323,7 @@ describe("the bid timer", () => {
     run.sleep(TIMINGS.bidTimer);
     expect(run.loop.move(seat, moves[1])).toEqual({
       ok: false,
-      reason: "tooLate",
+      reason: LoopRejection.TooLate,
     });
     run.advance(0);
     expect(run.loop.move(seat, moves[1])).toMatchObject({ ok: false });
@@ -336,29 +345,52 @@ describe("a refused move", () => {
 
   it("is one for another seat, out of turn, or in a pause", () => {
     const run = start();
-    refused(run, 0, { type: "pass", seat: 0 }, "notNow");
+    refused(run, 0, { type: MoveType.Pass, seat: 0 }, LoopRejection.NotNow);
     run.advance(TIMINGS.dealing);
     const turn = run.loop.view(0).game.turn as Seat;
     const other = SEATS.find(seat => seat !== turn) as Seat;
-    refused(run, other, { type: "pass", seat: turn }, "notYourSeat");
-    refused(run, other, { type: "pass", seat: other }, "notYourTurn");
-    refused(run, turn, { type: "nextTrick" }, "loopOnly");
-    refused(run, turn, null, "badMove");
-    refused(run, turn, { type: "bid", seat: turn, amount: 1 }, "bidTooLow");
+    refused(
+      run,
+      other,
+      { type: MoveType.Pass, seat: turn },
+      LoopRejection.NotYourSeat
+    );
+    refused(
+      run,
+      other,
+      { type: MoveType.Pass, seat: other },
+      Rejection.NotYourTurn
+    );
+    refused(run, turn, { type: MoveType.NextTrick }, LoopRejection.LoopOnly);
+    refused(run, turn, null, Rejection.BadMove);
+    refused(
+      run,
+      turn,
+      { type: MoveType.Bid, seat: turn, amount: 1 },
+      Rejection.BidTooLow
+    );
     expect(run.loop.view(other).game.moves).toEqual([]);
   });
 
   it("is one from a bot's seat, or before the trick is cleared", () => {
     const bots = start({ seats: ["person", greedyBot, greedyBot, greedyBot] });
-    refused(bots, 1, { type: "pass", seat: 1 }, "notAPerson");
+    refused(
+      bots,
+      1,
+      { type: MoveType.Pass, seat: 1 },
+      LoopRejection.NotAPerson
+    );
 
     const run = start();
     runTo(run, Step.TrickShown);
     for (const seat of SEATS) {
       expect(run.loop.view(seat).game.moves).toEqual([]);
-      refused(run, seat, { type: "nextTrick" }, "loopOnly");
+      refused(run, seat, { type: MoveType.NextTrick }, LoopRejection.LoopOnly);
     }
-    expect(run.loop.next(0)).toEqual({ ok: false, reason: "notWaiting" });
+    expect(run.loop.next(0)).toEqual({
+      ok: false,
+      reason: LoopRejection.NotWaiting,
+    });
   });
 });
 
@@ -384,7 +416,7 @@ describe("stop", () => {
     run.advance(TIMINGS.dealing);
     const { seat, moves } = onTurn(run.loop).game;
     run.loop.stop();
-    const stopped = { ok: false, reason: "stopped" };
+    const stopped = { ok: false, reason: LoopRejection.Stopped };
     expect(run.loop.move(seat, moves[0])).toEqual(stopped);
     expect(run.loop.next(seat)).toEqual(stopped);
     expect(run.pending()).toBe(0);
@@ -407,11 +439,11 @@ describe("a failing bot", () => {
   };
   // A move for a card nobody holds in this phase
   const illegal: Bot = (view, seed) => [
-    { type: "playCard", seat: view.seat, card: card(3, "spades") },
+    { type: MoveType.PlayCard, seat: view.seat, card: card(3, Suit.Spades) },
     seed,
   ];
   const otherSeat: Bot = (view, seed) => [
-    { type: "pass", seat: ((view.seat + 1) % SEATS.length) as Seat },
+    { type: MoveType.Pass, seat: ((view.seat + 1) % SEATS.length) as Seat },
     seed,
   ];
   const nothing = (() => undefined) as unknown as Bot;
@@ -514,10 +546,10 @@ describe("a new loop", () => {
       } as LoopOptions);
       return created.ok === false ? created.reason : "accepted";
     };
-    expect(why({ seats: [greedyBot] })).toBe("badSeats");
-    expect(why({ seed: -1 })).toBe("badSeed");
-    expect(why({ length: 3 })).toBe("badLength");
-    expect(why({ deck: createDeck().slice(1) })).toBe("badDeck");
+    expect(why({ seats: [greedyBot] })).toBe(LoopRejection.BadSeats);
+    expect(why({ seed: -1 })).toBe(Rejection.BadSeed);
+    expect(why({ length: 3 })).toBe(Rejection.BadLength);
+    expect(why({ deck: createDeck().slice(1) })).toBe(Rejection.BadDeck);
   });
 
   it("can cut the last game's cards", () => {

@@ -41,15 +41,19 @@ export interface LoopView extends SeriesView {
 
 export type Player = Bot | "person";
 
-export type Refusal =
-  | Rejection
-  | "stopped"
-  | "notAPerson"
-  | "notYourSeat"
-  | "loopOnly"
-  | "notNow"
-  | "tooLate"
-  | "notWaiting";
+// Why the loop refused something, on top of the engine's own reasons
+export enum LoopRejection {
+  Stopped = "stopped",
+  NotAPerson = "notAPerson",
+  NotYourSeat = "notYourSeat",
+  LoopOnly = "loopOnly",
+  NotNow = "notNow",
+  TooLate = "tooLate",
+  NotWaiting = "notWaiting",
+  BadSeats = "badSeats",
+}
+
+export type Refusal = Rejection | LoopRejection;
 
 export type Outcome = { ok: true } | { ok: false; reason: Refusal };
 
@@ -87,4 +91,4 @@ export interface Loop {
 
 export type LoopResult =
   | { ok: true; loop: Loop }
-  | { ok: false; reason: Rejection | "badSeats" };
+  | { ok: false; reason: Rejection | LoopRejection.BadSeats };
