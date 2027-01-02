@@ -10,6 +10,7 @@ there. Add new design choices to this page.
 | Colours, spacing, shadows, gradients, animation time | CSS variables under `:root` in [`src/index.css`](../src/index.css)                         |
 | Tailwind class names for them, fonts and animations  | [`tailwind.config.ts`](../tailwind.config.ts)                                              |
 | Other palettes we have tried, not used in the game   | `/palettes` in the running app, from [`src/pages/Palettes.tsx`](../src/pages/Palettes.tsx) |
+| How long each pause and timer of the game lasts      | [`src/loop/utils/timings.ts`](../src/loop/utils/timings.ts)                                |
 
 ## Style
 

@@ -81,9 +81,3 @@ The first deal after you open the app is shuffled. Later deals, including in a n
 game or series, are **not** shuffled: the cards from the last game are stacked
 trick by trick and cut twice. This is on purpose: see
 [decision 0002](decisions/0002-cut-the-deck.md).
-
-## Known gap in the app
-
-On a tie, the series summary screen correctly shows all the tied players. The
-saved result records only one of them as the winner, so the statistics are wrong
-for the others.

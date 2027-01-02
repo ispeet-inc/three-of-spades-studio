@@ -7,52 +7,50 @@ import {
 import { cn } from "@/lib/utils";
 import { Users } from "lucide-react";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { SeriesProgress } from "../../types/game";
-import { NUM_PLAYERS } from "../../utils/constants";
-import { rotateStartingPlayer } from "../../utils/gameUtils";
+import { useSecondsLeft } from "../../hooks/useSecondsLeft";
 import { ModalHeader } from "../ui/ModalHeader";
 import { DualProgressBar } from "../ui/ProgressBar";
 import { ProgressBarContainer } from "../ui/ProgressBarContainer";
 
 interface GameSummaryModalProps {
-  seriesProgress: SeriesProgress;
-  playerNames: Record<number, string>;
+  gameNumber: number;
+  // Scores of this game and of the series, indexed by seat
+  gameScores: number[];
+  seriesScores: number[];
+  // Who opens the next game
+  nextStarter: number;
+  // When the next game is dealt
+  until: number | null;
+  playerNames: string[];
   viewerId: number;
   isOpen: boolean;
-  countdown: number; // seconds remaining
   onClose: () => void;
 }
 
 export const GameSummaryModal: React.FC<GameSummaryModalProps> = ({
-  seriesProgress,
+  gameNumber,
+  gameScores,
+  seriesScores,
+  nextStarter,
+  until,
   playerNames,
   viewerId,
   isOpen,
-  countdown: initialCountdown,
   onClose,
 }) => {
-  const [countdown, setCountdown] = useState(initialCountdown);
+  const countdown = useSecondsLeft(until);
   const [barsVisible, setBarsVisible] = useState(false);
   const [playersVisible, setPlayersVisible] = useState(false);
 
-  const { gameScores, seriesScores, currentGame, startingPlayerIndex } =
-    seriesProgress;
-
   // Memoized calculations
   const maxTotalScore = useMemo(
-    () => Math.max(...Object.values(seriesScores)),
+    () => Math.max(...seriesScores),
     [seriesScores]
   );
-  const maxGameScore = useMemo(
-    () => Math.max(...Object.values(gameScores[currentGame])),
-    [gameScores, currentGame]
-  );
+  const maxGameScore = useMemo(() => Math.max(...gameScores), [gameScores]);
   const minNonZeroScore = useMemo(
-    () =>
-      Math.min(
-        ...Object.values(gameScores[currentGame]).filter(score => score > 0)
-      ),
-    [gameScores, currentGame]
+    () => Math.min(...gameScores.filter(score => score > 0)),
+    [gameScores]
   );
 
   // Helper functions
@@ -66,7 +64,7 @@ export const GameSummaryModal: React.FC<GameSummaryModalProps> = ({
   // todo - add more nuance here.
   const getPlayerRole = useCallback(
     (playerId: number): string => {
-      const score = gameScores[currentGame][playerId];
+      const score = gameScores[playerId];
       if (score > 0) {
         return minNonZeroScore === maxGameScore
           ? "Winner"
@@ -76,14 +74,14 @@ export const GameSummaryModal: React.FC<GameSummaryModalProps> = ({
       }
       return "";
     },
-    [gameScores, maxGameScore, minNonZeroScore, currentGame]
+    [gameScores, maxGameScore, minNonZeroScore]
   );
 
   const getGameTitle = useCallback(
     (isWinner: boolean): string => {
-      return `Game ${currentGame} ${isWinner ? "won!" : "lost!"}`;
+      return `Game ${gameNumber} ${isWinner ? "won!" : "lost!"}`;
     },
-    [currentGame]
+    [gameNumber]
   );
 
   const calculateBarWidths = useCallback(
@@ -94,21 +92,6 @@ export const GameSummaryModal: React.FC<GameSummaryModalProps> = ({
     },
     [maxTotalScore]
   );
-
-  // Countdown logic
-  useEffect(() => {
-    if (isOpen && countdown > 0) {
-      const timer = setTimeout(() => setCountdown(countdown - 1), 1000);
-      return () => clearTimeout(timer);
-    }
-  }, [countdown, isOpen]);
-
-  // Auto-close when countdown reaches 0
-  useEffect(() => {
-    if (countdown === 0) {
-      onClose();
-    }
-  }, [countdown, onClose]);
 
   // Trigger animations when modal opens
   useEffect(() => {
@@ -127,7 +110,7 @@ export const GameSummaryModal: React.FC<GameSummaryModalProps> = ({
 
   if (!isOpen) return null;
 
-  const isViewerWinner = gameScores[currentGame][viewerId] > 0;
+  const isViewerWinner = gameScores[viewerId] > 0;
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
@@ -153,7 +136,7 @@ export const GameSummaryModal: React.FC<GameSummaryModalProps> = ({
                 .sort(([, a], [, b]) => b - a)
                 .map(([playerId, seriesScore], index) => {
                   const playerIndex = parseInt(playerId);
-                  const gameScore = gameScores[currentGame][playerIndex] || 0;
+                  const gameScore = gameScores[playerIndex] || 0;
                   const isGameWinner = gameScore > 0;
                   const role = getPlayerRole(playerIndex);
                   const { seriesBarWidth, gameBarWidth } = calculateBarWidths(
@@ -254,10 +237,7 @@ export const GameSummaryModal: React.FC<GameSummaryModalProps> = ({
                   <Users className="w-3.5 h-3.5 text-gold/80" />
                 </div>
                 <span className="font-medium text-xs tracking-wide text-gold/80">
-                  {getPlayerName(
-                    rotateStartingPlayer(startingPlayerIndex, NUM_PLAYERS)
-                  )}{" "}
-                  starts next round.
+                  {getPlayerName(nextStarter)} starts next round.
                 </span>
               </div>
             </div>

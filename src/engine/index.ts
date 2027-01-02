@@ -1,8 +1,14 @@
 // The game engine: (game, move) -> new game, or the reason it is not allowed.
 // Everything outside this folder imports from here.
 // README.md has a map of the files
-export { bidWinner, currentBid } from "./core/bidding";
-export { cardPoints, createDeck, includesCard, sameCard } from "./utils/cards";
+export { bidWinner, currentBid, lowestNextBid } from "./core/bidding";
+export {
+  cardPoints,
+  createDeck,
+  includesCard,
+  nextSeat,
+  sameCard,
+} from "./utils/cards";
 export { randomBelow } from "./utils/random";
 export { applyMove, createGame, legalMoves } from "./core/game";
 export {

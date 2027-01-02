@@ -5,7 +5,6 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Provider } from "react-redux";
 import { BrowserRouter, Route, Routes, useParams } from "react-router-dom";
 import GameRedux from "./pages/GameRedux";
-import HandTesterPage from "./pages/HandTesterPage";
 import NotFound from "./pages/NotFound";
 import Palettes from "./pages/Palettes";
 import StatsDemo from "./pages/StatsDemo";
@@ -34,7 +33,6 @@ const App = () => (
           <Routes>
             <Route path="/" element={<GameRedux viewerIndex={3} />} />
             <Route path="/:viewerIndex" element={<GameReduxWrapper />} />
-            <Route path="/tester" element={<HandTesterPage />} />
             <Route path="/palettes" element={<Palettes />} />
             <Route path="/stats-demo" element={<StatsDemo />} />
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}

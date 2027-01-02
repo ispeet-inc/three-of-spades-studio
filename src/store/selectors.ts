@@ -1,408 +1,224 @@
 /**
- * Centralized, memoized selectors for the game state.
- * All selectors are properly memoized for optimal performance.
+ * Everything the screen shows, worked out from the player's view. The selectors
+ * after selectTable may only be used while there is a table.
  */
-import type { RootState } from "@/store";
-import type { GameStage } from "@/store/gameStages";
-import { GameStages } from "@/store/gameStages";
 import {
-  GameMode,
-  SeriesProgress,
-  type BiddingState,
-  type GameConfig,
-  type GameProgress,
-  type GameState,
-  type PlayerDisplayData,
-  type Playerv2,
-  type TableCard,
-  type TeamScores,
-} from "@/types/game";
+  bidWinner,
+  currentBid,
+  MoveType,
+  NUMBER_OF_PLAYERS,
+  Phase,
+  SEATS,
+  Suit,
+  trickWinner,
+  type Card,
+  type PlayedCard,
+  type PlayerView,
+  type Seat,
+} from "@/engine";
+import { Step } from "@/loop";
+import type { RootState } from "@/store";
 import { createSelector } from "@reduxjs/toolkit";
-import { GameLogEntry, SeriesLogEntry } from "../types/stats";
-import { FIRST_PLAYER_ID, NUM_PLAYERS } from "../utils/constants";
+import type { Table } from "./viewSlice";
 
-// ============================================================================
-// ROOT SELECTORS
-// ============================================================================
+export interface SeatDisplay {
+  seat: Seat;
+  name: string;
+  // Empty unless this is the seat whose view it is
+  hand: Card[];
+  cardCount: number;
+  isCurrentPlayer: boolean;
+  isBidWinner: boolean;
+  // Null until the teammate card is played
+  team: 1 | 2 | null;
+  // On the same team as the seat whose view it is
+  isFirstPersonTeammate: boolean;
+  score: number;
+}
 
-/** Returns the game slice */
-export const selectGame = (state: RootState): GameState => state.game;
+export const selectTable = (state: RootState): Table | null =>
+  state.table.current;
 
-/** Returns the player state slice */
-export const selectPlayerState = (state: RootState) => state.game.playerState;
+export const selectView = (state: RootState) =>
+  (state.table.current as Table).view;
 
-/** Returns the current game stage */
-export const selectStage = createSelector(
-  selectGame,
-  (g): GameStage => g.gameProgress.stage as GameStage
-);
+export const selectNames = (state: RootState) =>
+  (state.table.current as Table).names;
 
-/** Returns the current game error state */
-export const selectGameError = createSelector(selectGame, g => g.error);
+const selectGame = createSelector(selectView, view => view.game);
 
-export const selectGameConfig = createSelector(
-  selectGame,
-  (g): GameConfig | null => g.gameConfig
-);
-
-export const selectGameProgress = createSelector(
-  selectGame,
-  (g): GameProgress => g.gameProgress
-);
+export const selectStep = createSelector(selectView, view => view.step);
 
 export const selectIsSeries = createSelector(
-  selectGame,
-  (g): boolean => g.gameMode === GameMode.Series
+  selectView,
+  view => view.numberOfGames > 1
 );
 
-// ============================================================================
-// TRICK MANAGEMENT SELECTORS
-// ============================================================================
+// The bid and the choice of trump, once both are known
+export const selectContract = createSelector(selectGame, game => {
+  if (!game.contract) return null;
+  return {
+    bidAmount: currentBid(game.auction),
+    bidWinner: bidWinner(game.auction) as Seat,
+    trump: game.contract.trump,
+    teammateCard: game.contract.teammateCard,
+  };
+});
 
-/** Cards currently on the table (current trick) */
-export const selectCurrentTrickCards = createSelector(
-  selectGame,
-  (g): TableCard[] => g.tableState.tableCards
-);
+// The auction while it is on show, or null
+export const selectBidding = createSelector(selectView, ({ game, step }) => {
+  const isBidding = game.phase === Phase.Bidding && step === Step.Turn;
+  const isResultOnShow = step === Step.AuctionWon;
+  if (!isBidding && !isResultOnShow) return null;
 
-/** Current trick number (0-9) */
-export const selectCurrentTrick = createSelector(
-  selectGame,
-  (g): number => g.gameProgress.trick
-);
+  // The last bid of each seat, by seat
 
-/** Number of cards in current trick */
-export const selectTrickCount = createSelector(
-  selectCurrentTrickCards,
-  t => t.length
-);
-
-/** Whether the trick has 4 cards (is complete) */
-export const selectIsTrickComplete = createSelector(
-  selectTrickCount,
-  c => c === 4
-);
-
-// NEW: Trick management selectors (renamed from round)
-export const selectTrickWinner = createSelector(
-  selectGame,
-  (g): number | null => g.tableState.trickWinner?.player ?? null
-);
-
-export const selectIsTrickCompleteStage = createSelector(
-  selectGame,
-  (g): boolean => g.gameProgress.stage === GameStages.TRICK_COMPLETE
-);
-
-// NEW: Series selectors
-export const selectSeriesProgress = createSelector(
-  selectGame,
-  (g): SeriesProgress => g.seriesProgress
-);
-
-export const selectCurrentGame = createSelector(
-  selectSeriesProgress,
-  (s): number => s.currentGame
-);
-
-export const selectTotalGames = createSelector(
-  selectSeriesProgress,
-  (s): number => s.totalGames
-);
-
-export const selectSeriesScores = createSelector(
-  selectSeriesProgress,
-  (s): Record<number, number> => s.seriesScores
-);
-
-export const selectGameMode = createSelector(
-  selectGame,
-  (g): GameMode => g.gameMode
-);
-
-// ============================================================================
-// PLAYER AND TEAM SELECTORS
-// ============================================================================
-
-/** All players mapped by index */
-export const selectPlayers = createSelector(
-  selectPlayerState,
-  (playerState): Record<number, Playerv2> | null => playerState.players
-);
-
-/** Current player index - only valid during PLAYING stage */
-export const selectCurrentPlayerIndex = createSelector(
-  [selectGame, selectStage],
-  (game, stage): number =>
-    stage === GameStages.PLAYING ? game.tableState.turn : -1
-);
-
-/** Returns whether the game is in an active playing state */
-export const selectIsGameActive = createSelector(
-  selectStage,
-  (stage): boolean =>
-    [
-      GameStages.BIDDING,
-      GameStages.TRUMP_SELECTION,
-      GameStages.PLAYING,
-      GameStages.CARDS_DISPLAY,
-    ].includes(stage as any)
-);
-
-/** Teams derived from players (1/2 instead of 0/1) */
-export const selectTeams = createSelector(
-  selectPlayers,
-  (players): Record<number, number[]> => {
-    const teams: Record<number, number[]> = { 1: [], 2: [] };
-    if (!players) return teams;
-
-    Object.entries(players).forEach(([playerId, playerRecord]) => {
-      const player = parseInt(playerId);
-      const team = playerRecord.team;
-      if (team === null) return;
-      if (!teams[team]) teams[team] = [];
-      teams[team].push(player);
-    });
-
-    return teams;
+  const bidHistory: Record<number, number> = {};
+  const passedPlayers: number[] = [];
+  for (const { seat, amount } of game.auction) {
+    if (amount === null) passedPlayers.push(seat);
+    else bidHistory[seat] = amount;
   }
+  return {
+    currentBid: currentBid(game.auction),
+    bidWinner: bidWinner(game.auction),
+    bidHistory,
+    passedPlayers,
+  };
+});
+
+// Whether the seat of the view may bid or pass now
+export const selectCanBid = createSelector(
+  selectView,
+  ({ game, step }) =>
+    step === Step.Turn &&
+    game.phase === Phase.Bidding &&
+    game.turn === game.seat
 );
 
-// ============================================================================
-// BIDDING SELECTORS
-// ============================================================================
+// The amounts that the seat of the view may bid now
+export const selectBidAmounts = createSelector(selectGame, game =>
+  game.moves.filter(move => move.type === MoveType.Bid).map(move => move.amount)
+);
 
-/** Raw bidding state */
-export const selectBiddingStateRaw = createSelector(
+// The cards that the seat of the view may play now
+export const selectPlayableCards = createSelector(selectGame, game =>
+  game.moves
+    .filter(move => move.type === MoveType.PlayCard)
+    .map(move => move.card)
+);
+
+// Every teammate card that may be chosen. They are the same whatever the trump is, so
+// it is enough to look at the moves for one trump
+export const selectTeammateOptions = createSelector(selectGame, game =>
+  game.moves
+    .filter(move => move.type === MoveType.ChooseTrump)
+    .filter(move => move.trump === Suit.Spades)
+    .map(move => move.teammateCard)
+);
+
+// The cards to draw on the table
+const cardsOnTable = (game: PlayerView, step: Step): PlayedCard[] => {
+  if (game.phase !== Phase.GameOver) return game.table;
+
+  // The engine puts the last trick of a game with the finished tricks at once. It
+  // still has to be on the table until it is collected
+  const isOnShow = step === Step.TrickShown || step === Step.TrickCollected;
+  const lastTrick = game.tricks[game.tricks.length - 1];
+  return isOnShow ? lastTrick : [];
+};
+
+// The trick on the table, and who won it if it is full
+export const selectTrick = createSelector(selectView, ({ game, step }) => {
+  const playedCards = cardsOnTable(game, step);
+  const isFull = playedCards.length === NUMBER_OF_PLAYERS;
+  const winner =
+    isFull && game.contract
+      ? trickWinner(playedCards, game.contract.trump)
+      : null;
+  return {
+    playedCards,
+    winner,
+    isCollecting: step === Step.TrickCollected,
+  };
+});
+
+// The seats of the bidding team, once the teammate card is played
+const selectBiddingTeam = createSelector(selectGame, game => {
+  if (game.teammate === null) return null;
+  return [bidWinner(game.auction) as Seat, game.teammate];
+});
+
+// Card points of each team. Team 1 is the bidding team. Null while the teams are
+// secret
+export const selectTeamScores = createSelector(
   selectGame,
-  (g): BiddingState => g.biddingState
-);
-
-/** Current bid amount */
-export const selectCurrentBid = createSelector(selectBiddingStateRaw, b =>
-  b.biddingActive ? b.currentBid : null
-);
-
-/** Current player whose turn it is to bid */
-export const selectCurrentBidder = createSelector(
-  selectBiddingStateRaw,
-  b => b.currentBidder
-);
-
-/** Players who have passed on bidding */
-export const selectPassedPlayers = createSelector(
-  selectBiddingStateRaw,
-  b => b.passedPlayers
-);
-
-export const selectActivePlayersInBidding = createSelector(
-  selectPassedPlayers,
-  passedPlayers => NUM_PLAYERS - passedPlayers.length
-);
-
-/** Winner of the bidding round */
-export const selectBidder = createSelector(
-  selectBiddingStateRaw,
-  b => b.bidWinner
-);
-
-/** Bidding timer value */
-export const selectBidTimer = createSelector(
-  selectBiddingStateRaw,
-  b => b.bidTimer
-);
-
-/** Whether the teammate has been revealed */
-export const selectIsTeammateRevealed = createSelector(
-  selectGame,
-  (g): boolean => g.gameConfig?.isTeammateRevealed ?? false
-);
-
-/** Whether the current player can bid */
-export const selectCanPlayerBid = createSelector(
-  [selectBiddingStateRaw],
-  biddingState => {
-    return (
-      !biddingState.passedPlayers.includes(FIRST_PLAYER_ID) &&
-      biddingState.currentBidder === FIRST_PLAYER_ID
-    );
-  }
-);
-
-/** Transform players for UI consumption */
-export const selectPlayerDisplayData = createSelector(
-  [
-    selectPlayers,
-    selectPlayerState,
-    selectCurrentPlayerIndex,
-    selectCurrentBidder,
-    selectStage,
-    selectIsTeammateRevealed,
-  ],
-  (
-    players,
-    playerState,
-    currentPlayerIndex,
-    currentBidder,
-    stage,
-    isTeammateRevealed
-  ): PlayerDisplayData[] => {
-    if (!players) return [];
-
-    return Object.entries(players).map(([index, player]) => {
-      const playerIndex = parseInt(index);
-
-      // Determine if this player is the current player based on game stage
-      let isCurrentPlayer = false;
-      if (stage === GameStages.PLAYING) {
-        isCurrentPlayer = playerIndex === currentPlayerIndex;
-      } else if (stage === GameStages.BIDDING) {
-        isCurrentPlayer = playerIndex === currentBidder;
+  selectBiddingTeam,
+  (game, biddingTeam) => {
+    if (!biddingTeam) return null;
+    const scores = { team1: 0, team2: 0 };
+    for (const seat of SEATS) {
+      if (biddingTeam.includes(seat)) {
+        scores.team1 += game.points[seat];
+      } else {
+        scores.team2 += game.points[seat];
       }
+    }
+    return scores;
+  }
+);
 
+// Everything the screen shows about each seat, by seat
+export const selectSeats = createSelector(
+  selectView,
+  selectNames,
+  selectBiddingTeam,
+  ({ game, step }, names, biddingTeam): SeatDisplay[] => {
+    const teamOf = (seat: Seat): SeatDisplay["team"] => {
+      if (!biddingTeam) return null;
+      return biddingTeam.includes(seat) ? 1 : 2;
+    };
+    // The seat on turn is not marked while the trump is being chosen
+    const isMarkedPhase =
+      game.phase === Phase.Bidding || game.phase === Phase.Playing;
+    const isTurnShown = step === Step.Turn && isMarkedPhase;
+    // The bid winner is marked from the moment the trump is known
+    const markedWinner = game.contract ? bidWinner(game.auction) : null;
+
+    return SEATS.map(seat => {
+      const isOwnSeat = seat === game.seat;
+      const isOnOwnTeam =
+        biddingTeam !== null && teamOf(seat) === teamOf(game.seat);
       return {
-        id: `player-${playerIndex}`,
-        name:
-          playerState.playerNames[playerIndex] || `Player ${playerIndex + 1}`,
-        team: player.team,
-        hand: player.hand,
-        cards: player.hand,
-        isCurrentPlayer,
-        isFirstPersonTeammate:
-          isTeammateRevealed &&
-          player.team !== null &&
-          playerIndex !== FIRST_PLAYER_ID &&
-          player.team === players[FIRST_PLAYER_ID].team,
-        isTeammate: isTeammateRevealed && player.isTeammate,
-        isBidWinner: player.isBidWinner,
-        score: player.score,
+        seat,
+        name: names[seat],
+        hand: isOwnSeat ? game.hand : [],
+        cardCount: game.cardCounts[seat],
+        isCurrentPlayer: isTurnShown && game.turn === seat,
+        isBidWinner: seat === markedWinner,
+        team: teamOf(seat),
+        isFirstPersonTeammate: isOnOwnTeam && !isOwnSeat,
+        score: game.points[seat],
       };
     });
   }
 );
 
-export const selectTeammateMap = createSelector(
-  [selectPlayers, selectIsTeammateRevealed],
-  (players, isTeammateRevealed): Record<number, number | null> => {
-    if (!players) return {};
-
-    // Return a mapping of player index to their teammate's index.
-    // Assumes that the teammate is the only other player with the same team number (excluding self and null).
-    const teammateMap: Record<number, number | null> = {};
-    Object.entries(players).forEach(([index, player]) => {
-      const playerIndex = parseInt(index);
-      if (player.team === null) {
-        throw Error(
-          "player.team can't be null when this is called. Check usage!"
-        );
-      }
-      // Find another player with the same team (not self)
-      const teammateEntry = Object.entries(players).find(
-        ([otherIndex, otherPlayer]) =>
-          parseInt(otherIndex) !== playerIndex &&
-          otherPlayer.team === player.team
-      );
-
-      if (!teammateEntry) {
-        console.log(
-          "selectTeammateIndex: teammate entry missing. Players: ",
-          players
-        );
-        throw Error("Teammate not found, debug this.");
-      }
-
-      const isAwareOfTeammate = isTeammateRevealed || player.isTeammate;
-      teammateMap[playerIndex] = isAwareOfTeammate
-        ? parseInt(teammateEntry[0])
-        : -1;
-    });
-    return teammateMap;
-  }
-);
-
-// ============================================================================
-// SCORE AND COLLECTION SELECTORS
-// ============================================================================
-
-/** Team scores */
-export const selectTeamScores = createSelector(
-  selectGame,
-  (g): TeamScores => g.gameProgress.scores
-);
-
-/** Winner of card collection phase */
-export const selectCollectionWinner = createSelector(
-  selectGame,
-  (g): number | null => g.tableState.trickWinner?.player ?? null
-);
-
-// ============================================================================
-// PHASE FLAG SELECTORS
-// ============================================================================
-
-/** Whether to show cards phase */
-export const selectShowCardsPhase = createSelector(
-  selectStage,
-  (stage): boolean => stage === GameStages.TRICK_COMPLETE
-);
-
-/** Whether currently collecting cards */
-export const selectIsCollectingCards = createSelector(
-  selectStage,
-  (stage): boolean => stage === GameStages.TRICK_COMPLETE
-);
-
-// ============================================================================
-// STATS SELECTORS
-// ============================================================================
-
-export const selectGameLogEntry = createSelector(
-  [selectGameMode, selectGameConfig, selectSeriesProgress],
-  (gameMode, gameConfig, seriesProgress): GameLogEntry => {
-    if (!gameConfig) {
-      throw new Error("Game config is null");
-    }
-    const playerId = FIRST_PLAYER_ID;
-    const gameResult = seriesProgress.gameResults[seriesProgress.currentGame];
-    if (!gameResult) {
-      throw new Error("Game result is null");
-    }
-    const playerScore = gameResult.gameScores[playerId];
-    const bidPlaced = gameConfig.bidWinner === playerId;
-    const isWon = playerScore > 0;
-
-    return {
-      mode: gameMode,
-      isWon,
-      score: playerScore,
-      bidPlaced,
-      whitewash: isWon && gameResult.whitewash,
-      timestamp: new Date().toISOString(),
-    };
-  }
-);
-
-export const selectSeriesLogEntry = createSelector(
-  [selectSeriesProgress],
-  (seriesProgress): SeriesLogEntry => {
-    const playerId = FIRST_PLAYER_ID;
-
-    return {
-      isWon: seriesProgress.seriesWinner === playerId,
-      score: seriesProgress.seriesScores[playerId],
-      timestamp: new Date().toISOString(),
-    };
-  }
-);
-
-// ============================================================================
-// UI STATE SELECTORS
-// ============================================================================
-
-export const selectShowWhiteWashAnimation = (state: RootState): boolean => {
-  return state.game.uiState?.showWhitewashAnimation ?? false;
-};
-
-export const selectIsDealing = (state: RootState): boolean => {
-  return state.game.uiState?.isDealing ?? false;
-};
+// The two teams of a finished game, as the game over screen lists them
+export const selectGameOver = createSelector(selectView, view => {
+  const result = view.results[view.results.length - 1];
+  if (!result) return null;
+  const biddingTeam = [result.bidWinner, result.teammate];
+  return {
+    teams: {
+      1: SEATS.filter(seat => biddingTeam.includes(seat)),
+      2: SEATS.filter(seat => !biddingTeam.includes(seat)),
+    },
+    scores: {
+      team1: result.teamPoints.bidding,
+      team2: result.teamPoints.defending,
+    },
+    bidAmount: result.bid,
+    bidMade: result.bidMade,
+  };
+});

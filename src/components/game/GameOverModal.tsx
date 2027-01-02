@@ -6,10 +6,10 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
-import { FIRST_PLAYER_ID } from "@/utils/constants";
+import { HUMAN_SEAT } from "@/utils/constants";
 import { Crown, Gamepad2, Home, Trophy } from "lucide-react";
 import React, { useEffect, useState } from "react";
-import { TeamScores } from "../../types/game";
+import type { TeamScores } from "./TeamScoresDisplay";
 import { ModalHeader } from "../ui/ModalHeader";
 
 interface GameOverModalProps {
@@ -17,7 +17,8 @@ interface GameOverModalProps {
   teams: Record<number, number[]>;
   scores: TeamScores;
   bidAmount: number;
-  playerNames: Record<number, string>;
+  bidMade: boolean;
+  playerNames: string[];
   onNewGame: () => void;
   onMainMenu: () => void;
   isObserver?: boolean;
@@ -28,6 +29,7 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
   teams,
   scores,
   bidAmount,
+  bidMade,
   playerNames,
   onNewGame,
   onMainMenu,
@@ -37,8 +39,8 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
   const [buttonVisible, setButtonVisible] = useState(false);
 
   // Determine winner based on bid - updated for new team system (1/2 instead of 0/1)
-  const winningTeam = bidAmount !== null && scores.team1 >= bidAmount ? 1 : 2;
-  const firstPlayerWon = teams[winningTeam].includes(FIRST_PLAYER_ID);
+  const winningTeam = bidMade ? 1 : 2;
+  const firstPlayerWon = teams[winningTeam].includes(HUMAN_SEAT);
 
   // Trigger animations when modal opens
   useEffect(() => {

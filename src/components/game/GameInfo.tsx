@@ -1,14 +1,17 @@
 import { Badge } from "@/components/ui/badge";
+import type { Card, Suit } from "@/engine";
 import { cn } from "@/lib/utils";
+import { rankLabel } from "@/utils/cardUtils";
 import { getSuiteColor, getSuiteIcon } from "@/utils/suiteUtils";
-import { GameConfig, SeriesProgress } from "../../types/game";
 import { SeriesProgressBar } from "../ui/series-progress";
 
 interface GameInfoProps {
-  gameConfig: GameConfig | null;
+  // Null until trump is chosen
+  contract: { bidAmount: number; trump: Suit; teammateCard: Card } | null;
   isSeries: boolean;
-  seriesProgress: SeriesProgress | null;
-  playerNames: Record<number, string>;
+  gameNumber: number;
+  totalGames: number;
+  startingPlayerName: string;
 }
 
 interface InfoItem {
@@ -18,93 +21,73 @@ interface InfoItem {
 }
 
 export const GameInfo = ({
-  gameConfig,
+  contract,
   isSeries,
-  seriesProgress,
-  playerNames,
+  gameNumber,
+  totalGames,
+  startingPlayerName,
 }: GameInfoProps) => {
-  // Helper functions for cleaner conditional rendering
-  const shouldShowSeriesProgress = () =>
-    isSeries && seriesProgress && seriesProgress.totalGames > 1;
-
-  const shouldShowGameConfig = () => gameConfig !== null;
-
-  const shouldShowStartingPlayer = () =>
-    isSeries && seriesProgress && seriesProgress.startingPlayerIndex !== null;
-
   // Unified info items configuration
   const getInfoItems = (): InfoItem[] => {
     const items: InfoItem[] = [];
 
     // Series Progress (special case - handled separately)
-    if (shouldShowSeriesProgress()) {
+    if (isSeries) {
       items.push({
         label: "",
         show: true,
         renderContent: () => (
-          <SeriesProgressBar
-            currentGame={seriesProgress!.currentGame}
-            totalGames={seriesProgress!.totalGames}
-          />
+          <SeriesProgressBar currentGame={gameNumber} totalGames={totalGames} />
         ),
       });
     }
 
     // Game Config Items
-    if (shouldShowGameConfig() && gameConfig) {
+    if (contract) {
       // Trump Suit
-      if (gameConfig.trumpSuite !== null) {
-        items.push({
-          label: "Trump:",
-          show: true,
-          renderContent: () => (
-            <Badge variant="outline" className="bg-white text-casino-black">
-              <span
-                className={cn(
-                  "text-base",
-                  `text-casino-${getSuiteColor(gameConfig.trumpSuite)}`
-                )}
-              >
-                {getSuiteIcon(gameConfig.trumpSuite)}
-              </span>
-            </Badge>
-          ),
-        });
-      }
+      items.push({
+        label: "Trump:",
+        show: true,
+        renderContent: () => (
+          <Badge variant="outline" className="bg-white text-casino-black">
+            <span
+              className={cn(
+                "text-base",
+                `text-casino-${getSuiteColor(contract.trump)}`
+              )}
+            >
+              {getSuiteIcon(contract.trump)}
+            </span>
+          </Badge>
+        ),
+      });
 
       // Teammate
-      if (gameConfig.teammateCard) {
-        items.push({
-          label: "Teammate:",
-          show: true,
-          renderContent: () => (
-            <Badge className="bg-white text-casino-black">
-              {gameConfig.teammateCard.id}{" "}
-              {getSuiteIcon(gameConfig.teammateCard.suite)}
-            </Badge>
-          ),
-        });
-      }
+      items.push({
+        label: "Teammate:",
+        show: true,
+        renderContent: () => (
+          <Badge className="bg-white text-casino-black">
+            {rankLabel(contract.teammateCard.rank)}{" "}
+            {getSuiteIcon(contract.teammateCard.suit)}
+          </Badge>
+        ),
+      });
 
       // Bid Amount
-      if (gameConfig.bidAmount) {
-        items.push({
-          label: "Bid:",
-          show: true,
-          renderContent: () => (
-            <Badge className="bg-gold text-casino-black font-bold">
-              {gameConfig.bidAmount}
-            </Badge>
-          ),
-        });
-      }
+      items.push({
+        label: "Bid:",
+        show: true,
+        renderContent: () => (
+          <Badge className="bg-gold text-casino-black font-bold">
+            {contract.bidAmount}
+          </Badge>
+        ),
+      });
     }
 
     // Starting Player (when no game config)
-    if (!shouldShowGameConfig() && shouldShowStartingPlayer()) {
-      const startingPlayerName =
-        playerNames[seriesProgress!.startingPlayerIndex!];
-
+    if (!contract && isSeries) {
       items.push({
         label: "Starting Player:",
         show: true,

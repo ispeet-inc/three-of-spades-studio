@@ -1,5 +1,5 @@
 // Accessibility utilities for the Three of Spades game
-import { Suite } from "@/types/game";
+import type { Rank, Suit } from "@/engine";
 import { SUITE_DATA } from "@/utils/suiteUtils";
 
 export const gameStateAnnouncements = {
@@ -33,26 +33,21 @@ export const gameStateAnnouncements = {
     `Waiting for ${player} to ${action}.`,
 };
 
+const RANK_NAMES: Partial<Record<Rank, string>> = {
+  11: "Jack",
+  12: "Queen",
+  13: "King",
+  14: "Ace",
+};
+
 export const cardDescriptions = {
-  getValue: (number: number) => {
-    switch (number) {
-      case 1:
-        return "Ace";
-      case 11:
-        return "Jack";
-      case 12:
-        return "Queen";
-      case 13:
-        return "King";
-      default:
-        return number.toString();
-    }
-  },
+  // "Ace", "Jack" or the number
+  getValue: (rank: Rank) => RANK_NAMES[rank] ?? String(rank),
 
-  getSuit: (suite: number) => SUITE_DATA[suite as Suite]?.label ?? "Unknown",
+  getSuit: (suit: Suit) => SUITE_DATA[suit].label,
 
-  getFullDescription: (number: number, suite: number) => {
-    return `${cardDescriptions.getValue(number)} of ${cardDescriptions.getSuit(suite)}`;
+  getFullDescription: (rank: Rank, suit: Suit) => {
+    return `${cardDescriptions.getValue(rank)} of ${cardDescriptions.getSuit(suit)}`;
   },
 };
 

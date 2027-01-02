@@ -1,35 +1,35 @@
 import { cn } from "@/lib/utils";
-import { Card, PlayerDisplayData, Suite } from "@/types/game";
+import type { Card } from "@/engine";
+import type { SeatDisplay } from "@/store/selectors";
 import { PlayerPosition } from "@/utils/positionUtils";
 import { PlayerInfo } from "./PlayerInfo";
 import { PlayingCard } from "./PlayingCard";
 
 interface PlayerAreaProps {
-  player: PlayerDisplayData;
-  runningSuite: Suite | null;
+  player: SeatDisplay;
+  // The cards the seat at the bottom may play now
+  playableCards: Card[];
   position: PlayerPosition;
   onCardPlay?: (card: Card) => void;
   isDealing?: boolean;
   botCardsHidden?: boolean;
   isObserver?: boolean;
   viewerIndex?: number;
-  isTeammateRevealed: boolean;
 }
 
 export const PlayerArea = ({
   player,
-  runningSuite,
+  playableCards,
   position,
   onCardPlay,
   isDealing = false,
   botCardsHidden = false,
   isObserver = false,
   viewerIndex = 3,
-  isTeammateRevealed = false,
 }: PlayerAreaProps) => {
   // SIMPLIFIED: Derive values inline where needed
   const isHuman = position === "bottom" && !isObserver;
-  const isViewerPosition = player.id === `player-${viewerIndex}`;
+  const isViewerPosition = player.seat === viewerIndex;
 
   const isVertical = position === "left" || position === "right";
 
@@ -73,30 +73,22 @@ export const PlayerArea = ({
     }
   };
 
-  // Function to determine if a card is playable
-  const isCardPlayable = (
-    hand: Array<Card>,
-    card: Card,
-    runningSuite: Suite | null
-  ) => {
-    if (runningSuite != null) {
-      // Check if player has any cards of the running suite
-      const hasRunningSuite = hand.some(card => card.suite === runningSuite);
-      // If there's a running suite and player has cards of that suite,
-      // they must play a card of that suite
-      if (hasRunningSuite) {
-        return card.suite === runningSuite;
-      }
-    }
-    return true;
-  };
+  // Whether this card may be played now
+  const isCardPlayable = (card: Card) =>
+    playableCards.some(
+      playable => playable.suit === card.suit && playable.rank === card.rank
+    );
+
+  const isFaceUp = isHuman || (isObserver && isViewerPosition);
 
   return (
-    <div className={cn("flex gap-4", getPositionStyles().container)}>
+    <div
+      className={cn("flex gap-4", getPositionStyles().container)}
+      data-testid={`seat-${position}`}
+    >
       {/* Player Info */}
       <PlayerInfo
         player={player}
-        isTeammateRevealed={isTeammateRevealed}
         className={cn(
           isVertical ? "min-w-[120px]" : "min-h-[120px]",
           getPositionStyles().playerInfoOrder
@@ -111,13 +103,12 @@ export const PlayerArea = ({
           getPositionStyles().cardsOrder
         )}
       >
-        {player.hand.map((card, index) => {
-          const shouldShowCardsFaceUp =
-            isHuman || (isObserver && isViewerPosition);
+        {Array.from({ length: player.cardCount }, (_, index) => {
+          const card = player.hand[index];
           const isInteractive = isHuman && !isObserver;
           const dealDelay = isDealing ? index * 150 : 0;
 
-          if (shouldShowCardsFaceUp) {
+          if (isFaceUp && card) {
             // Show face-up card (human player or observed player in observer mode)
             return (
               <PlayingCard
@@ -128,7 +119,7 @@ export const PlayerArea = ({
                 onClick={
                   isInteractive &&
                   player.isCurrentPlayer &&
-                  isCardPlayable(player.hand, card, runningSuite)
+                  isCardPlayable(card)
                     ? () => onCardPlay?.(card)
                     : undefined
                 }
@@ -147,6 +138,7 @@ export const PlayerArea = ({
             return (
               <div
                 key={`card-back-${index}`}
+                data-testid="card-back"
                 className={cn(
                   "relative bg-gradient-to-br from-accent to-accent-dark rounded-lg shadow-card",
                   "w-8 h-12", // mini size for bots

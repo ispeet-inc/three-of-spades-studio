@@ -1,20 +1,24 @@
 import { cn } from "@/lib/utils";
-import { SeriesProgress } from "@/types/game";
 import { BarChart3, Trophy } from "lucide-react";
 
 interface CollapsibleScoreboardProps {
-  seriesProgress: SeriesProgress;
+  // Indexed by seat
+  seriesScores: Record<number, number>;
+  gameNumber: number;
+  totalGames: number;
   playerNames: Record<number, string>;
   className?: string;
 }
 
 export const CollapsibleScoreboard: React.FC<CollapsibleScoreboardProps> = ({
-  seriesProgress,
+  seriesScores,
+  gameNumber,
+  totalGames,
   playerNames,
   className,
 }) => {
   const renderSeriesTotals = () => {
-    const sortedPlayers = Object.entries(seriesProgress.seriesScores).sort(
+    const sortedPlayers = Object.entries(seriesScores).sort(
       ([, a], [, b]) => b - a
     );
 
@@ -90,8 +94,7 @@ export const CollapsibleScoreboard: React.FC<CollapsibleScoreboardProps> = ({
               Series Scoreboard
             </h3>
             <p className="text-xs text-muted-foreground">
-              {seriesProgress.currentGame - 1} of {seriesProgress.totalGames}{" "}
-              games completed
+              {gameNumber - 1} of {totalGames} games completed
             </p>
           </div>
         </div>
