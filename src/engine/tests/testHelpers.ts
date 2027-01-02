@@ -1,4 +1,5 @@
 // Shared by the engine tests. Not exported from the engine
+import { MoveType, Suit } from "../types";
 import { cardPoints, createDeck, sameCard } from "../utils/cards";
 import { cut } from "../core/deal";
 import { applyMove, createGame, legalMoves } from "../core/game";
@@ -12,7 +13,6 @@ import type {
   Rank,
   Result,
   Seat,
-  Suit,
 } from "../types";
 
 export const card = (rank: Rank, suit: Suit): Card => ({ rank, suit });
@@ -63,7 +63,7 @@ export const oneSuitEach = (opener: Seat = 0): Game =>
 export const allPass = (game: Game): Game => {
   let next = game;
   for (let i = 0; i < 3; i++) {
-    next = move(next, { type: "pass", seat: turnOf(next) as Seat });
+    next = move(next, { type: MoveType.Pass, seat: turnOf(next) as Seat });
   }
   return next;
 };
@@ -79,7 +79,10 @@ export const randomMove = (
   [coin, seed] = randomBelow(seed, 2);
   [index, seed] = randomBelow(seed, moves.length);
   const first = moves[0];
-  return [first.type === "pass" && coin === 0 ? first : moves[index], seed];
+  return [
+    first.type === MoveType.Pass && coin === 0 ? first : moves[index],
+    seed,
+  ];
 };
 
 export const playRandomGame = (
@@ -121,7 +124,7 @@ export const finishedGame = (bid: number, taken: number): Game => {
   );
   if (mask === undefined) throw new Error(`Cannot take ${taken} points`);
 
-  const trump: Suit = "hearts";
+  const trump = Suit.Hearts;
   const strength = (each: Card) => (each.suit === trump ? 100 : 0) + each.rank;
   const tricks = groups.map((group, i) => {
     const winner = mask & (1 << i) ? 0 : 1;

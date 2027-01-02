@@ -1,7 +1,12 @@
 // A player's place at the table. Play goes 0, 1, 2, 3, then 0 again
 export type Seat = 0 | 1 | 2 | 3;
 
-export type Suit = "spades" | "hearts" | "clubs" | "diamonds";
+export enum Suit {
+  Spades = "spades",
+  Hearts = "hearts",
+  Clubs = "clubs",
+  Diamonds = "diamonds",
+}
 
 // 11 is J, 12 is Q, 13 is K, 14 is A. A higher rank beats a lower one
 export type Rank = 3 | 5 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14;
@@ -58,18 +63,28 @@ export enum Phase {
   Bidding = "bidding",
   ChoosingTrump = "choosingTrump",
   Playing = "playing",
-  // All four cards are on the table, until a "nextTrick" move clears them
+  // All four cards are on the table, until a NextTrick move clears them
   TrickDone = "trickDone",
   GameOver = "gameOver",
 }
 
+// The kinds of move
+export enum MoveType {
+  Bid = "bid",
+  Pass = "pass",
+  ChooseTrump = "chooseTrump",
+  PlayCard = "playCard",
+  // Clear a full trick off the table
+  NextTrick = "nextTrick",
+}
+
 // Everything that can be done to a game, one step at a time
 export type Move =
-  | { type: "bid"; seat: Seat; amount: number }
-  | { type: "pass"; seat: Seat }
-  | { type: "chooseTrump"; seat: Seat; trump: Suit; teammateCard: Card }
-  | { type: "playCard"; seat: Seat; card: Card }
-  | { type: "nextTrick" };
+  | { type: MoveType.Bid; seat: Seat; amount: number }
+  | { type: MoveType.Pass; seat: Seat }
+  | { type: MoveType.ChooseTrump; seat: Seat; trump: Suit; teammateCard: Card }
+  | { type: MoveType.PlayCard; seat: Seat; card: Card }
+  | { type: MoveType.NextTrick };
 
 // What createGame needs to deal a game
 export interface NewGameOptions {
@@ -83,20 +98,21 @@ export interface NewGameOptions {
 }
 
 // Why the engine refused a move or a new game
-export type Rejection =
-  | "badSeed"
-  | "badOpener"
-  | "badDeck"
-  | "badMove"
-  | "wrongPhase"
-  | "notYourTurn"
-  | "alreadyPassed"
-  | "bidTooLow"
-  | "bidTooHigh"
-  | "bidStep"
-  | "teammateCardInHand"
-  | "cardNotInHand"
-  | "mustFollowSuit";
+export enum Rejection {
+  BadSeed = "badSeed",
+  BadOpener = "badOpener",
+  BadDeck = "badDeck",
+  BadMove = "badMove",
+  WrongPhase = "wrongPhase",
+  NotYourTurn = "notYourTurn",
+  AlreadyPassed = "alreadyPassed",
+  BidTooLow = "bidTooLow",
+  BidTooHigh = "bidTooHigh",
+  BidStep = "bidStep",
+  TeammateCardInHand = "teammateCardInHand",
+  CardNotInHand = "cardNotInHand",
+  MustFollowSuit = "mustFollowSuit",
+}
 
 // The new game, or the reason nothing changed
 export type Result =

@@ -1,3 +1,4 @@
+import { MoveType, Rejection, Suit } from "../types";
 import { describe, expect, it } from "vitest";
 import { createDeck, SEATS } from "../utils/cards";
 import { applyMove, createGame, legalMoves } from "../core/game";
@@ -28,10 +29,10 @@ const send = (game: Game, anything: unknown) =>
 
 const playing = () =>
   move(allPass(oneSuitEach()), {
-    type: "chooseTrump",
+    type: MoveType.ChooseTrump,
     seat: 0,
-    trump: "spades",
-    teammateCard: card(14, "hearts"),
+    trump: Suit.Spades,
+    teammateCard: card(14, Suit.Hearts),
   });
 
 describe("createGame", () => {
@@ -40,15 +41,15 @@ describe("createGame", () => {
 
   it("rejects a bad seed", () => {
     for (const seed of [NaN, -1, 1.5, 2 ** 32, Infinity, "1", undefined]) {
-      expect(create({ seed, opener: 0 })).toBe("badSeed");
+      expect(create({ seed, opener: 0 })).toBe(Rejection.BadSeed);
     }
-    expect(create(undefined)).toBe("badSeed");
-    expect(create(null)).toBe("badSeed");
+    expect(create(undefined)).toBe(Rejection.BadSeed);
+    expect(create(null)).toBe(Rejection.BadSeed);
   });
 
   it("rejects a bad opener", () => {
     for (const opener of [4, -1, 0.5, NaN, "0", undefined]) {
-      expect(create({ seed: 1, opener })).toBe("badOpener");
+      expect(create({ seed: 1, opener })).toBe(Rejection.BadOpener);
     }
   });
 
@@ -61,11 +62,13 @@ describe("createGame", () => {
       [...deck, deck[0]],
       [deck[1], ...deck.slice(1)],
       [null, ...deck.slice(1)],
-      [{ suit: "spades", rank: 2 }, ...deck.slice(1)],
+      [{ suit: Suit.Spades, rank: 2 }, ...deck.slice(1)],
       new Array(40),
     ];
     for (const each of decks) {
-      expect(create({ seed: 1, opener: 0, deck: each })).toBe("badDeck");
+      expect(create({ seed: 1, opener: 0, deck: each })).toBe(
+        Rejection.BadDeck
+      );
     }
   });
 
@@ -83,83 +86,109 @@ describe("applyMove rejects", () => {
       undefined,
       null,
       7,
-      "pass",
+      MoveType.Pass,
       {},
       { type: "fold", seat: 1 },
       { type: "constructor", seat: 1 },
-      { type: "pass" },
-      { type: "pass", seat: 4 },
-      { type: "pass", seat: -1 },
-      { type: "pass", seat: "1" },
-      { type: "bid", seat: 1 },
-      { type: "bid", seat: 1, amount: NaN },
-      { type: "bid", seat: 1, amount: Infinity },
-      { type: "bid", seat: 1, amount: 170.5 },
-      { type: "bid", seat: 1, amount: "170" },
-      { type: "playCard", seat: 1 },
-      { type: "playCard", seat: 1, card: { suit: "stars", rank: 3 } },
-      { type: "playCard", seat: 1, card: { suit: "spades", rank: 4 } },
+      { type: MoveType.Pass },
+      { type: MoveType.Pass, seat: 4 },
+      { type: MoveType.Pass, seat: -1 },
+      { type: MoveType.Pass, seat: "1" },
+      { type: MoveType.Bid, seat: 1 },
+      { type: MoveType.Bid, seat: 1, amount: NaN },
+      { type: MoveType.Bid, seat: 1, amount: Infinity },
+      { type: MoveType.Bid, seat: 1, amount: 170.5 },
+      { type: MoveType.Bid, seat: 1, amount: "170" },
+      { type: MoveType.PlayCard, seat: 1 },
+      { type: MoveType.PlayCard, seat: 1, card: { suit: "stars", rank: 3 } },
       {
-        type: "chooseTrump",
+        type: MoveType.PlayCard,
+        seat: 1,
+        card: { suit: Suit.Spades, rank: 4 },
+      },
+      {
+        type: MoveType.ChooseTrump,
         seat: 1,
         trump: 0,
-        teammateCard: card(3, "clubs"),
+        teammateCard: card(3, Suit.Clubs),
       },
-      { type: "chooseTrump", seat: 1, trump: "clubs", teammateCard: null },
+      {
+        type: MoveType.ChooseTrump,
+        seat: 1,
+        trump: Suit.Clubs,
+        teammateCard: null,
+      },
     ];
-    for (const each of bad) expect(send(bidding, each)).toBe("badMove");
+    for (const each of bad) expect(send(bidding, each)).toBe(Rejection.BadMove);
   });
 
   it("huge and negative bids", () => {
     const game = newGame();
-    expect(send(game, { type: "bid", seat: 1, amount: 1e300 })).toBe(
-      "bidTooHigh"
+    expect(send(game, { type: MoveType.Bid, seat: 1, amount: 1e300 })).toBe(
+      Rejection.BidTooHigh
     );
-    expect(send(game, { type: "bid", seat: 1, amount: -170 })).toBe(
-      "bidTooLow"
+    expect(send(game, { type: MoveType.Bid, seat: 1, amount: -170 })).toBe(
+      Rejection.BidTooLow
     );
   });
 
   it("a move in the wrong phase", () => {
     const bidding = newGame();
     const over = playRandomGame(newGame(2), 2).game;
-    const teammateCard = card(3, "clubs");
+    const teammateCard = card(3, Suit.Clubs);
     const moves: Move[] = [
-      { type: "bid", seat: 1, amount: 170 },
-      { type: "pass", seat: 1 },
-      { type: "chooseTrump", seat: 0, trump: "clubs", teammateCard },
-      { type: "playCard", seat: 0, card: teammateCard },
-      { type: "nextTrick" },
+      { type: MoveType.Bid, seat: 1, amount: 170 },
+      { type: MoveType.Pass, seat: 1 },
+      { type: MoveType.ChooseTrump, seat: 0, trump: Suit.Clubs, teammateCard },
+      { type: MoveType.PlayCard, seat: 0, card: teammateCard },
+      { type: MoveType.NextTrick },
     ];
-    for (const each of moves) expect(send(over, each)).toBe("wrongPhase");
+    for (const each of moves)
+      expect(send(over, each)).toBe(Rejection.WrongPhase);
     for (const each of moves.slice(2)) {
-      expect(send(bidding, each)).toBe("wrongPhase");
+      expect(send(bidding, each)).toBe(Rejection.WrongPhase);
     }
-    expect(send(playing(), moves[0])).toBe("wrongPhase");
-    expect(send(playing(), { type: "nextTrick" })).toBe("wrongPhase");
+    expect(send(playing(), moves[0])).toBe(Rejection.WrongPhase);
+    expect(send(playing(), { type: MoveType.NextTrick })).toBe(
+      Rejection.WrongPhase
+    );
   });
 
   it("a second pass", () => {
-    const game = move(newGame(), { type: "pass", seat: 1 });
-    expect(send(game, { type: "pass", seat: 1 })).toBe("alreadyPassed");
+    const game = move(newGame(), { type: MoveType.Pass, seat: 1 });
+    expect(send(game, { type: MoveType.Pass, seat: 1 })).toBe(
+      Rejection.AlreadyPassed
+    );
   });
 
   it("a card played out of turn or not held", () => {
     const game = playing();
     expect(
-      send(game, { type: "playCard", seat: 1, card: card(3, "hearts") })
-    ).toBe("notYourTurn");
+      send(game, {
+        type: MoveType.PlayCard,
+        seat: 1,
+        card: card(3, Suit.Hearts),
+      })
+    ).toBe(Rejection.NotYourTurn);
     expect(
-      send(game, { type: "playCard", seat: 0, card: card(3, "hearts") })
-    ).toBe("cardNotInHand");
+      send(game, {
+        type: MoveType.PlayCard,
+        seat: 0,
+        card: card(3, Suit.Hearts),
+      })
+    ).toBe(Rejection.CardNotInHand);
     const after = move(game, {
-      type: "playCard",
+      type: MoveType.PlayCard,
       seat: 0,
-      card: card(14, "spades"),
+      card: card(14, Suit.Spades),
     });
     expect(
-      send(after, { type: "playCard", seat: 0, card: card(13, "spades") })
-    ).toBe("notYourTurn");
+      send(after, {
+        type: MoveType.PlayCard,
+        seat: 0,
+        card: card(13, Suit.Spades),
+      })
+    ).toBe(Rejection.NotYourTurn);
   });
 });
 
@@ -173,7 +202,7 @@ describe("the game", () => {
       [next, seed] = randomMove(game, seed);
       const after = move(game, deepFreeze(next));
       SEATS.forEach(seat => legalMoves(game, seat));
-      send(game, { type: "pass", seat: 0 });
+      send(game, { type: MoveType.Pass, seat: 0 });
       expect(JSON.stringify(game)).toBe(before);
       game = deepFreeze(after);
     }
@@ -233,7 +262,7 @@ describe("legalMoves", () => {
       game = move(game, legalMoves(game, seat)[0]);
     }
     for (const seat of SEATS) {
-      expect(legalMoves(game, seat)).toEqual([{ type: "nextTrick" }]);
+      expect(legalMoves(game, seat)).toEqual([{ type: MoveType.NextTrick }]);
     }
   });
 });

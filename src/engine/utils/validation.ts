@@ -1,3 +1,4 @@
+import { MoveType } from "../types";
 import { RANKS, SEATS, SUITS } from "./cards";
 import type { Card, Move, Rank, Seat, Suit } from "../types";
 
@@ -42,17 +43,17 @@ export const copyCard = ({ suit, rank }: Card): Card => ({ suit, rank });
 export const isMove = (value: unknown): value is Move => {
   if (!isObject(value)) return false;
   switch (value.type) {
-    case "bid":
+    case MoveType.Bid:
       return isSeat(value.seat) && Number.isInteger(value.amount);
-    case "pass":
+    case MoveType.Pass:
       return isSeat(value.seat);
-    case "chooseTrump":
+    case MoveType.ChooseTrump:
       return (
         isSeat(value.seat) && isSuit(value.trump) && isCard(value.teammateCard)
       );
-    case "playCard":
+    case MoveType.PlayCard:
       return isSeat(value.seat) && isCard(value.card);
-    case "nextTrick":
+    case MoveType.NextTrick:
       return true;
     default:
       return false;
