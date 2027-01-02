@@ -2,6 +2,7 @@
  * Everything the screen shows, worked out from the player's view. The selectors
  * after selectTable may only be used while there is a table.
  */
+import { Step } from "@/loop";
 import {
   NUMBER_OF_PLAYERS,
   bidWinner,
@@ -10,6 +11,7 @@ import {
   type Card,
   type PlayedCard,
   type Seat,
+  Phase,
 } from "@/engine";
 import type { RootState } from "@/store";
 import { createSelector } from "@reduxjs/toolkit";
@@ -61,8 +63,8 @@ export const selectContract = createSelector(selectGame, game => {
 
 // The auction while it is on show, or null
 export const selectBidding = createSelector(selectView, ({ game, step }) => {
-  const open = game.phase === "bidding" && step === "turn";
-  if (!open && step !== "auctionWon") return null;
+  const open = game.phase === Phase.Bidding && step === Step.Turn;
+  if (!open && step !== Step.AuctionWon) return null;
 
   const bidHistory: Record<number, number> = {};
   const passedPlayers: number[] = [];
@@ -82,7 +84,9 @@ export const selectBidding = createSelector(selectView, ({ game, step }) => {
 export const selectCanBid = createSelector(
   selectView,
   ({ game, step }) =>
-    step === "turn" && game.phase === "bidding" && game.turn === game.seat
+    step === Step.Turn &&
+    game.phase === Phase.Bidding &&
+    game.turn === game.seat
 );
 
 export const selectBidAmounts = createSelector(selectGame, game =>
@@ -105,9 +109,9 @@ export const selectTeammateOptions = createSelector(selectGame, game =>
 // The trick on the table. After the last card of a game the engine has already
 // moved it to the tricks, so it is drawn from there until it is collected
 export const selectTrick = createSelector(selectView, ({ game, step }) => {
-  const isPause = step === "trickShown" || step === "trickCollected";
+  const isPause = step === Step.TrickShown || step === Step.TrickCollected;
   const playedCards: PlayedCard[] =
-    game.phase === "gameOver"
+    game.phase === Phase.GameOver
       ? isPause
         ? game.tricks[game.tricks.length - 1]
         : []
@@ -118,7 +122,7 @@ export const selectTrick = createSelector(selectView, ({ game, step }) => {
       playedCards.length === NUMBER_OF_PLAYERS && game.contract
         ? trickWinner(playedCards, game.contract.trump)
         : null,
-    isCollecting: step === "trickCollected",
+    isCollecting: step === Step.TrickCollected,
   };
 });
 
@@ -151,7 +155,8 @@ export const selectSeats = createSelector(
     const teamOf = (seat: Seat) =>
       team ? (team.includes(seat) ? 1 : 2) : null;
     const isTurn =
-      step === "turn" && (game.phase === "bidding" || game.phase === "playing");
+      step === Step.Turn &&
+      (game.phase === Phase.Bidding || game.phase === Phase.Playing);
 
     return game.cardCounts.map((cardCount, index) => {
       const seat = index as Seat;

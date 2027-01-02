@@ -1,3 +1,5 @@
+import { Step } from "@/loop";
+import { Phase } from "@/engine";
 import { BidResultModal } from "@/components/game/BidResultModal";
 import { GameBoard } from "@/components/game/GameBoard";
 import { GameOverModal } from "@/components/game/GameOverModal";
@@ -189,7 +191,7 @@ const Game = ({
       <GameBoard
         onCardPlay={onCardPlay}
         onSettingsClick={() => console.log("Settings")}
-        isDealing={step === "dealing"}
+        isDealing={step === Step.Dealing}
         isObserver={isObserver}
         viewerIndex={viewerIndex}
         onBid={onBid}
@@ -197,12 +199,12 @@ const Game = ({
       />
 
       {/* Whitewash Animation - shows when whitewash occurs */}
-      <WhitewashAnimation isVisible={step === "whitewash"} />
+      <WhitewashAnimation isVisible={step === Step.Whitewash} />
 
       {/* Game Modals - visible to all but interactive only for players */}
 
-      {step === "turn" &&
-        game.phase === "choosingTrump" &&
+      {step === Step.Turn &&
+        game.phase === Phase.ChoosingTrump &&
         game.turn === HUMAN_SEAT &&
         !isObserver && (
           <TrumpSelectionModal
@@ -213,7 +215,7 @@ const Game = ({
           />
         )}
 
-      {step === "contractShown" && contract && (
+      {step === Step.ContractShown && contract && (
         <BidResultModal
           isOpen={true}
           contract={contract}
@@ -223,7 +225,7 @@ const Game = ({
         />
       )}
 
-      {step === "gameSummary" && (
+      {step === Step.GameSummary && (
         <GameSummaryModal
           isOpen={true}
           gameNumber={view.gameNumber}
@@ -237,7 +239,7 @@ const Game = ({
         />
       )}
 
-      {step === "finished" && isSeries && (
+      {step === Step.Finished && isSeries && (
         <SeriesSummaryModal
           isOpen={true}
           seriesScores={view.totals}
@@ -249,7 +251,7 @@ const Game = ({
         />
       )}
 
-      {step === "finished" && !isSeries && gameOver && (
+      {step === Step.Finished && !isSeries && gameOver && (
         <GameOverModal
           isOpen={true}
           {...gameOver}

@@ -1,3 +1,4 @@
+import { Step } from "@/loop";
 import { createSeries, type SeriesView } from "@/engine";
 import { DEFAULT_STATS } from "@/types/stats";
 import { loadStats } from "@/lib/statsEngine";
@@ -74,10 +75,13 @@ const playOut = (app: Open, look: () => void = () => {}) => {
   for (let i = 0; i < 5000; i++) {
     const { view } = app.table();
     look();
-    if (view.step === "finished") return;
+    if (view.step === Step.Finished) return;
     const [move] = view.game.moves;
     if (move) app.session.move(move);
-    else if (view.step === "contractShown" || view.step === "gameSummary") {
+    else if (
+      view.step === Step.ContractShown ||
+      view.step === Step.GameSummary
+    ) {
       app.session.next();
     } else app.tick();
   }
@@ -90,7 +94,7 @@ describe("a session", () => {
     app.session.start("Sky", GameMode.Series);
 
     const { view, names } = app.table();
-    expect(view.step).toBe("dealing");
+    expect(view.step).toBe(Step.Dealing);
     expect(names[HUMAN_SEAT]).toBe("Sky");
     expect(new Set(names).size).toBe(4);
     const seats = selectSeats(app.store.getState());
@@ -133,7 +137,7 @@ describe("a session", () => {
     playOut(app, () => {
       const state = app.store.getState();
       const { view } = app.table();
-      if (view.step === "trickShown") {
+      if (view.step === Step.TrickShown) {
         const trick = selectTrick(state);
         expect(trick.playedCards).toHaveLength(4);
         expect(trick.winner).not.toBeNull();
@@ -160,7 +164,7 @@ describe("a session", () => {
     const expected = createSeries({ seed: SEED, length: 1, deck });
     if (expected.ok === false) throw new Error(expected.reason);
     const { view, names } = app.table();
-    expect(view.step).toBe("dealing");
+    expect(view.step).toBe(Step.Dealing);
     expect(view.results).toEqual([]);
     expect(view.game.hand).toEqual(expected.series.game.hands[HUMAN_SEAT]);
     expect(names[HUMAN_SEAT]).toBe("Sky");

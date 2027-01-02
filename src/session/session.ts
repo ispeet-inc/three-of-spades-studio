@@ -3,7 +3,7 @@
 // statistics
 import { greedyBot } from "@/bots";
 import { SEATS, type Card, type Move } from "@/engine";
-import { createLoop, type Clock, type Loop, type Player } from "@/loop";
+import { createLoop, type Clock, type Loop, type Player, Step } from "@/loop";
 import type { AppDispatch } from "@/store";
 import { clearTable, showTable } from "@/store/viewSlice";
 import { GameMode } from "@/types/game";
@@ -54,7 +54,9 @@ export const createSession = ({ dispatch, clock, newSeed }: SessionOptions) => {
       // A game counts once its last trick has been collected
       const { step, results } = view;
       const isOver =
-        step === "whitewash" || step === "gameSummary" || step === "finished";
+        step === Step.Whitewash ||
+        step === Step.GameSummary ||
+        step === Step.Finished;
       if (!isOver) return;
       if (results.length > gamesRecorded) {
         gamesRecorded = results.length;
