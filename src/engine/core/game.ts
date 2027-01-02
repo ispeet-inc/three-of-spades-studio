@@ -1,4 +1,5 @@
 // Start here: createGame deals a game, and applyMove takes it one move further
+import { Phase } from "../types";
 import {
   bidError,
   currentBid,
@@ -21,7 +22,6 @@ import type {
   Game,
   Move,
   NewGameOptions,
-  Phase,
   Rejection,
   Result,
   Seat,
@@ -64,11 +64,11 @@ export const createGame = (options: NewGameOptions): Result => {
 };
 
 const PHASE_FOR_MOVE: Record<Move["type"], Phase> = {
-  bid: "bidding",
-  pass: "bidding",
-  chooseTrump: "choosingTrump",
-  playCard: "playing",
-  nextTrick: "trickDone",
+  bid: Phase.Bidding,
+  pass: Phase.Bidding,
+  chooseTrump: Phase.ChoosingTrump,
+  playCard: Phase.Playing,
+  nextTrick: Phase.TrickDone,
 };
 
 type MoveOf<T extends Move["type"]> = Extract<Move, { type: T }>;
@@ -160,7 +160,7 @@ export const applyMove = (game: Game, move: Move): Result => {
 // Every move that might be open to this seat in this phase
 const candidateMoves = (game: Game, seat: Seat): Move[] => {
   switch (phaseOf(game)) {
-    case "bidding": {
+    case Phase.Bidding: {
       const moves: Move[] = [{ type: "pass", seat }];
       const lowest = minimumRaise(currentBid(game.auction));
       for (let amount = lowest; amount <= MAX_BID; amount += 5) {
@@ -168,7 +168,7 @@ const candidateMoves = (game: Game, seat: Seat): Move[] => {
       }
       return moves;
     }
-    case "choosingTrump":
+    case Phase.ChoosingTrump:
       return SUITS.flatMap(trump =>
         createDeck().map(teammateCard => ({
           type: "chooseTrump" as const,
@@ -177,11 +177,11 @@ const candidateMoves = (game: Game, seat: Seat): Move[] => {
           teammateCard,
         }))
       );
-    case "playing":
+    case Phase.Playing:
       return game.hands[seat].map(card => ({ type: "playCard", seat, card }));
-    case "trickDone":
+    case Phase.TrickDone:
       return [{ type: "nextTrick" }];
-    case "gameOver":
+    case Phase.GameOver:
       return [];
   }
 };
