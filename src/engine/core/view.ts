@@ -1,5 +1,6 @@
 // What one seat may know. A view is built field by field, so that nothing is
 // shown unless it is named here, and it shares no objects with the game
+import { MoveType } from "../types";
 import { SEATS } from "../utils/cards";
 import { legalMoves } from "./game";
 import {
@@ -76,20 +77,20 @@ const copyPlayedCard = ({ seat, card }: PlayedCard): PlayedCard => ({
 // A copy with only the fields of that move
 const copyMove = (move: Move): Move => {
   switch (move.type) {
-    case "playCard":
+    case MoveType.PlayCard:
       return { type: move.type, seat: move.seat, card: copyCard(move.card) };
-    case "chooseTrump":
+    case MoveType.ChooseTrump:
       return {
         type: move.type,
         seat: move.seat,
         trump: move.trump,
         teammateCard: copyCard(move.teammateCard),
       };
-    case "bid":
+    case MoveType.Bid:
       return { type: move.type, seat: move.seat, amount: move.amount };
-    case "pass":
+    case MoveType.Pass:
       return { type: move.type, seat: move.seat };
-    case "nextTrick":
+    case MoveType.NextTrick:
       return { type: move.type };
   }
 };

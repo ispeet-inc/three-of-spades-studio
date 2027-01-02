@@ -12,6 +12,8 @@ import {
   type Game,
   type Move,
   type Seat,
+  MoveType,
+  Suit,
 } from "../../engine";
 import { shuffle } from "../../engine/core/deal";
 import { createDeck } from "../../engine/utils/cards";
@@ -70,7 +72,7 @@ describe("bots", () => {
       const result = play(bots, seed, seed % 2 ? deck : shuffled(seed));
       deck = cardsInPlayOrder(result.game);
       expect(deck).toHaveLength(createDeck().length);
-      bids += result.moves.filter(each => each.type === "bid").length;
+      bids += result.moves.filter(each => each.type === MoveType.Bid).length;
     }
     expect(bids).toBeGreaterThan(1000);
   }, 20_000);
@@ -120,7 +122,7 @@ describe("bots", () => {
     for (const bot of [greedyBot, randomBot]) {
       for (let seed = 0; seed < 20; seed++) {
         const [chosen] = bot(playerView(game, 0), seed);
-        if (chosen.type !== "chooseTrump") throw new Error(chosen.type);
+        if (chosen.type !== MoveType.ChooseTrump) throw new Error(chosen.type);
         expect(
           game.hands[0].some(held => sameCard(held, chosen.teammateCard))
         ).toBe(false);
@@ -128,8 +130,8 @@ describe("bots", () => {
       }
     }
     expect(greedyBot(playerView(game, 0), 0)[0]).toMatchObject({
-      trump: "spades",
-      teammateCard: card(14, "hearts"),
+      trump: Suit.Spades,
+      teammateCard: card(14, Suit.Hearts),
     });
   });
 
