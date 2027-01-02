@@ -161,7 +161,7 @@ describe("a session", () => {
 
     app.session.playAgain();
 
-    const expected = createSeries({ seed: SEED, length: 1, deck });
+    const expected = createSeries({ seed: SEED, numberOfGames: 1, deck });
     if (expected.ok === false) throw new Error(expected.reason);
     const { view, names } = app.table();
     expect(view.step).toBe(Step.Dealing);

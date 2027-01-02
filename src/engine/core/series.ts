@@ -1,104 +1,135 @@
+// A series is a number of games in a row, with the scores added up. A single game
+// is a series of 1
+import { NUMBER_OF_PLAYERS, SEATS } from "../rules";
 import { Phase, Rejection } from "../types";
-import { NUMBER_OF_PLAYERS, nextSeat, SEATS } from "../utils/cards";
-import { applyMove, createGame } from "./game";
-import { randomBelow } from "../utils/random";
-import { gameResult, cardsInPlayOrder, type GameResult } from "./scoring";
-import { phaseOf } from "./stages";
 import type { Card, Game, Move, Seat } from "../types";
+import { nextSeat } from "../utils/cards";
+import { randomBelow } from "../utils/random";
 import { isObject, isSeed } from "../utils/validation";
+import { applyMove, createGame } from "./game";
+import { phaseOf } from "./phases";
+import { cardsInPlayOrder, gameResult, type GameResult } from "./scoring";
 
-// A single game, or a series of 4
-export type SeriesLength = 1 | 4;
-
-// Totals, winners and the next deal are worked out from this and never stored.
-// It holds the running Game, so never send it to a player
+// Everything that happened in a series. Totals and winners are worked out when
+// asked and never stored. This holds the current game with all its hands: never
+// send it to a player
 export interface Series {
-  length: SeriesLength;
-  // Results of the games before the running one
-  earlier: GameResult[];
+  // How many games the series has. Any number from 1 up
+  numberOfGames: number;
+  // The results of the games before the current one, oldest first
+  earlierResults: GameResult[];
+  // The current game. It stays here when it is over, until the next one starts
   game: Game;
 }
 
+// What createSeries needs to start a series
 export interface NewSeriesOptions {
+  // The random number to start from: the same seed always gives the same opener
+  // and the same hands
   seed: number;
-  length: SeriesLength;
-  // The cards of the last game played, if there was one
+  numberOfGames: number;
+  // The cards of the last game played before this series, in the order they were
+  // played. Without them, a new deck is shuffled
   deck?: Card[];
 }
 
+// The new series, or the reason nothing changed
 export type SeriesResult =
   | { ok: true; series: Series }
   | { ok: false; reason: Rejection };
 
-// The move is not allowed, and why
+// It is not allowed, and why
 const reject = (reason: Rejection): SeriesResult => ({ ok: false, reason });
-// The move is allowed, and this is the series after it
+// It is allowed, and this is the series after it
 const accept = (series: Series): SeriesResult => ({ ok: true, series });
 
-// The seed picks who opens the first game, and then deals it
+// Whether a series can have this many games
+const isNumberOfGames = (value: unknown): value is number =>
+  Number.isInteger(value) && (value as number) >= 1;
+
+// Start a series and deal its first game. The opener is picked at random
 export const createSeries = (options: NewSeriesOptions): SeriesResult => {
   if (!isObject(options) || !isSeed(options.seed)) {
     return reject(Rejection.BadSeed);
   }
-  const { seed, length, deck } = options;
-  if (length !== 1 && length !== 4) return reject(Rejection.BadLength);
+  const { seed, numberOfGames, deck } = options;
+  if (!isNumberOfGames(numberOfGames)) {
+    return reject(Rejection.BadNumberOfGames);
+  }
 
-  const [opener, dealSeed] = randomBelow(seed, NUMBER_OF_PLAYERS);
-  const created = createGame({ seed: dealSeed, opener: opener as Seat, deck });
-  if (created.ok === false) return reject(created.reason);
-  return accept({ length, earlier: [], game: created.game });
+  const [opener, seedForDeal] = randomBelow(seed, NUMBER_OF_PLAYERS);
+  const firstGame = createGame({
+    seed: seedForDeal,
+    opener: opener as Seat,
+    deck,
+  });
+  if (firstGame.ok === false) return reject(firstGame.reason);
+
+  return accept({ numberOfGames, earlierResults: [], game: firstGame.game });
 };
 
-// applyMove for the running game
+// Make a move in the current game
 export const applySeriesMove = (series: Series, move: Move): SeriesResult => {
-  const applied = applyMove(series.game, move);
-  if (applied.ok === false) return reject(applied.reason);
-  return accept({ ...series, game: applied.game });
+  const afterMove = applyMove(series.game, move);
+  if (afterMove.ok === false) return reject(afterMove.reason);
+  return accept({ ...series, game: afterMove.game });
 };
 
-// Every finished game, including the running one once it is over
+// The result of every finished game, oldest first. This includes the current game
+// once it is over
 export const seriesResults = (series: Series): GameResult[] => {
-  const result = gameResult(series.game);
-  return result ? [...series.earlier, result] : series.earlier;
+  const currentResult = gameResult(series.game);
+  if (currentResult === null) return series.earlierResults;
+  return [...series.earlierResults, currentResult];
 };
 
-// Whether the last game of the series is over
-export const isSeriesOver = (series: Series): boolean =>
-  seriesResults(series).length === series.length;
+// Whether every game of the series is over
+export const isSeriesOver = (series: Series): boolean => {
+  const gamesFinished = seriesResults(series).length;
+  return gamesFinished === series.numberOfGames;
+};
 
-// Indexed by seat
+// What each player has scored so far in the series. totals[2] is the total of
+// seat 2
 export const seriesTotals = (series: Series): number[] => {
-  const results = seriesResults(series);
-  return SEATS.map(seat =>
-    results.reduce((sum, result) => sum + result.scores[seat], 0)
-  );
+  const totals = SEATS.map(() => 0);
+  for (const result of seriesResults(series)) {
+    for (const seat of SEATS) {
+      totals[seat] += result.scores[seat];
+    }
+  }
+  return totals;
 };
 
-// Every seat tied for the highest total. Empty until the series is over
+// Who won the series: the player with the highest total, or all of them if there
+// is a tie. Empty until the series is over
 export const seriesWinners = (series: Series): Seat[] => {
   if (!isSeriesOver(series)) return [];
   const totals = seriesTotals(series);
-  const best = Math.max(...totals);
-  return SEATS.filter(seat => totals[seat] === best);
+  const highestTotal = Math.max(...totals);
+  return SEATS.filter(seat => totals[seat] === highestTotal);
 };
 
-// The next seat opens, with the last game's cards cut. The finished game's
-// nextSeed seeds the deal
+// Deal the next game of the series, once the current one is over
 export const startNextGame = (series: Series): SeriesResult => {
-  if (phaseOf(series.game) !== Phase.GameOver) {
+  const finishedGame = series.game;
+  if (phaseOf(finishedGame) !== Phase.GameOver) {
     return reject(Rejection.GameNotOver);
   }
   if (isSeriesOver(series)) return reject(Rejection.SeriesOver);
 
-  const created = createGame({
-    seed: series.game.nextSeed,
-    opener: nextSeat(series.game.opener),
-    deck: cardsInPlayOrder(series.game),
+  // The next seat round the table opens. The cards of the finished game are cut
+  // and dealt again, not shuffled
+  const nextGame = createGame({
+    seed: finishedGame.nextSeed,
+    opener: nextSeat(finishedGame.opener),
+    deck: cardsInPlayOrder(finishedGame),
   });
-  if (created.ok === false) return reject(created.reason);
+  if (nextGame.ok === false) return reject(nextGame.reason);
+
   return accept({
-    length: series.length,
-    earlier: seriesResults(series),
-    game: created.game,
+    ...series,
+    earlierResults: seriesResults(series),
+    game: nextGame.game,
   });
 };

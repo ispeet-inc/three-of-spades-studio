@@ -1,33 +1,33 @@
-import type { Suit } from "@/engine";
+import { Suit } from "@/engine";
 
 // In the order the screen lists them, which is also the order of a sorted hand
 export const SUITE_DATA: Record<
   Suit,
   { value: Suit; symbol: string; icon: string; label: string; color: string }
 > = {
-  spades: {
-    value: "spades",
+  [Suit.Spades]: {
+    value: Suit.Spades,
     symbol: "♠",
     icon: "♠️",
     label: "Spades",
     color: "black",
   },
-  hearts: {
-    value: "hearts",
+  [Suit.Hearts]: {
+    value: Suit.Hearts,
     symbol: "♥",
     icon: "♥️",
     label: "Hearts",
     color: "red",
   },
-  clubs: {
-    value: "clubs",
+  [Suit.Clubs]: {
+    value: Suit.Clubs,
     symbol: "♣",
     icon: "♣️",
     label: "Clubs",
     color: "black",
   },
-  diamonds: {
-    value: "diamonds",
+  [Suit.Diamonds]: {
+    value: Suit.Diamonds,
     symbol: "♦",
     icon: "♦️",
     label: "Diamonds",

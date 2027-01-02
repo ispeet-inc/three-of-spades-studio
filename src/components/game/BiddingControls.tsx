@@ -1,5 +1,5 @@
 import { Button } from "@/components/ui/button";
-import { MAX_BID, minimumRaise } from "@/engine";
+import { lowestNextBid, MAX_BID } from "@/engine";
 import { useToast } from "@/hooks/use-toast";
 import { useEffect, useState } from "react";
 
@@ -25,7 +25,7 @@ export const BiddingControls = ({
   const [customBidAmount, setCustomBidAmount] = useState("");
   const { toast } = useToast();
 
-  const minIncrement = minimumRaise(currentBid) - currentBid;
+  const minIncrement = lowestNextBid(currentBid) - currentBid;
   const maxBid = MAX_BID;
 
   // Close the custom bid box once this player can no longer bid

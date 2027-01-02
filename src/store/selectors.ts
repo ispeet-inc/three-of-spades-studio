@@ -2,19 +2,21 @@
  * Everything the screen shows, worked out from the player's view. The selectors
  * after selectTable may only be used while there is a table.
  */
-import { Step } from "@/loop";
 import {
-  NUMBER_OF_PLAYERS,
   bidWinner,
   currentBid,
+  MoveType,
+  NUMBER_OF_PLAYERS,
+  Phase,
+  SEATS,
+  Suit,
   trickWinner,
   type Card,
   type PlayedCard,
+  type PlayerView,
   type Seat,
-  Phase,
-  MoveType,
-  Suit,
 } from "@/engine";
+import { Step } from "@/loop";
 import type { RootState } from "@/store";
 import { createSelector } from "@reduxjs/toolkit";
 import type { Table } from "./viewSlice";
@@ -49,7 +51,7 @@ export const selectStep = createSelector(selectView, view => view.step);
 
 export const selectIsSeries = createSelector(
   selectView,
-  view => view.length > 1
+  view => view.numberOfGames > 1
 );
 
 // The bid and the choice of trump, once both are known
@@ -65,8 +67,11 @@ export const selectContract = createSelector(selectGame, game => {
 
 // The auction while it is on show, or null
 export const selectBidding = createSelector(selectView, ({ game, step }) => {
-  const open = game.phase === Phase.Bidding && step === Step.Turn;
-  if (!open && step !== Step.AuctionWon) return null;
+  const isBidding = game.phase === Phase.Bidding && step === Step.Turn;
+  const isResultOnShow = step === Step.AuctionWon;
+  if (!isBidding && !isResultOnShow) return null;
+
+  // The last bid of each seat, by seat
 
   const bidHistory: Record<number, number> = {};
   const passedPlayers: number[] = [];
@@ -91,89 +96,108 @@ export const selectCanBid = createSelector(
     game.turn === game.seat
 );
 
+// The amounts that the seat of the view may bid now
 export const selectBidAmounts = createSelector(selectGame, game =>
-  game.moves.flatMap(move => (move.type === MoveType.Bid ? [move.amount] : []))
+  game.moves.filter(move => move.type === MoveType.Bid).map(move => move.amount)
 );
 
+// The cards that the seat of the view may play now
 export const selectPlayableCards = createSelector(selectGame, game =>
-  game.moves.flatMap(move =>
-    move.type === MoveType.PlayCard ? [move.card] : []
-  )
+  game.moves
+    .filter(move => move.type === MoveType.PlayCard)
+    .map(move => move.card)
 );
 
-// Every teammate card that may be chosen
+// Every teammate card that may be chosen. They are the same whatever the trump is, so
+// it is enough to look at the moves for one trump
 export const selectTeammateOptions = createSelector(selectGame, game =>
-  game.moves.flatMap(move =>
-    move.type === MoveType.ChooseTrump && move.trump === Suit.Spades
-      ? [move.teammateCard]
-      : []
-  )
+  game.moves
+    .filter(move => move.type === MoveType.ChooseTrump)
+    .filter(move => move.trump === Suit.Spades)
+    .map(move => move.teammateCard)
 );
 
-// The trick on the table. After the last card of a game the engine has already
-// moved it to the tricks, so it is drawn from there until it is collected
+// The cards to draw on the table
+const cardsOnTable = (game: PlayerView, step: Step): PlayedCard[] => {
+  if (game.phase !== Phase.GameOver) return game.table;
+
+  // The engine puts the last trick of a game with the finished tricks at once. It
+  // still has to be on the table until it is collected
+  const isOnShow = step === Step.TrickShown || step === Step.TrickCollected;
+  const lastTrick = game.tricks[game.tricks.length - 1];
+  return isOnShow ? lastTrick : [];
+};
+
+// The trick on the table, and who won it if it is full
 export const selectTrick = createSelector(selectView, ({ game, step }) => {
-  const isPause = step === Step.TrickShown || step === Step.TrickCollected;
-  const playedCards: PlayedCard[] =
-    game.phase === Phase.GameOver
-      ? isPause
-        ? game.tricks[game.tricks.length - 1]
-        : []
-      : game.table;
+  const playedCards = cardsOnTable(game, step);
+  const isFull = playedCards.length === NUMBER_OF_PLAYERS;
+  const winner =
+    isFull && game.contract
+      ? trickWinner(playedCards, game.contract.trump)
+      : null;
   return {
     playedCards,
-    winner:
-      playedCards.length === NUMBER_OF_PLAYERS && game.contract
-        ? trickWinner(playedCards, game.contract.trump)
-        : null,
+    winner,
     isCollecting: step === Step.TrickCollected,
   };
 });
 
 // The seats of the bidding team, once the teammate card is played
-const selectBiddingTeam = createSelector(selectGame, game =>
-  game.teammate === null
-    ? null
-    : [bidWinner(game.auction) as Seat, game.teammate]
-);
+const selectBiddingTeam = createSelector(selectGame, game => {
+  if (game.teammate === null) return null;
+  return [bidWinner(game.auction) as Seat, game.teammate];
+});
 
-// Points of each team. Null while the teams are secret
+// Card points of each team. Team 1 is the bidding team. Null while the teams are
+// secret
 export const selectTeamScores = createSelector(
   selectGame,
   selectBiddingTeam,
-  (game, team) => {
-    if (!team) return null;
+  (game, biddingTeam) => {
+    if (!biddingTeam) return null;
     const scores = { team1: 0, team2: 0 };
-    game.points.forEach((points, seat) => {
-      scores[team.includes(seat as Seat) ? "team1" : "team2"] += points;
-    });
+    for (const seat of SEATS) {
+      if (biddingTeam.includes(seat)) {
+        scores.team1 += game.points[seat];
+      } else {
+        scores.team2 += game.points[seat];
+      }
+    }
     return scores;
   }
 );
 
+// Everything the screen shows about each seat, by seat
 export const selectSeats = createSelector(
   selectView,
   selectNames,
   selectBiddingTeam,
-  ({ game, step }, names, team): SeatDisplay[] => {
-    const teamOf = (seat: Seat) =>
-      team ? (team.includes(seat) ? 1 : 2) : null;
-    const isTurn =
-      step === Step.Turn &&
-      (game.phase === Phase.Bidding || game.phase === Phase.Playing);
+  ({ game, step }, names, biddingTeam): SeatDisplay[] => {
+    const teamOf = (seat: Seat): SeatDisplay["team"] => {
+      if (!biddingTeam) return null;
+      return biddingTeam.includes(seat) ? 1 : 2;
+    };
+    // The seat on turn is not marked while the trump is being chosen
+    const isMarkedPhase =
+      game.phase === Phase.Bidding || game.phase === Phase.Playing;
+    const isTurnShown = step === Step.Turn && isMarkedPhase;
+    // The bid winner is marked from the moment the trump is known
+    const markedWinner = game.contract ? bidWinner(game.auction) : null;
 
-    return game.cardCounts.map((cardCount, index) => {
-      const seat = index as Seat;
+    return SEATS.map(seat => {
+      const isOwnSeat = seat === game.seat;
+      const isOnOwnTeam =
+        biddingTeam !== null && teamOf(seat) === teamOf(game.seat);
       return {
         seat,
         name: names[seat],
-        hand: seat === game.seat ? game.hand : [],
-        cardCount,
-        isCurrentPlayer: isTurn && game.turn === seat,
-        isBidWinner: !!game.contract && bidWinner(game.auction) === seat,
+        hand: isOwnSeat ? game.hand : [],
+        cardCount: game.cardCounts[seat],
+        isCurrentPlayer: isTurnShown && game.turn === seat,
+        isBidWinner: seat === markedWinner,
         team: teamOf(seat),
-        isFirstPersonTeammate:
-          !!team && seat !== game.seat && teamOf(seat) === teamOf(game.seat),
+        isFirstPersonTeammate: isOnOwnTeam && !isOwnSeat,
         score: game.points[seat],
       };
     });
@@ -184,11 +208,11 @@ export const selectSeats = createSelector(
 export const selectGameOver = createSelector(selectView, view => {
   const result = view.results[view.results.length - 1];
   if (!result) return null;
-  const bidding = [result.bidWinner, result.teammate].sort();
+  const biddingTeam = [result.bidWinner, result.teammate];
   return {
     teams: {
-      1: bidding,
-      2: [0, 1, 2, 3].filter(seat => !bidding.includes(seat as Seat)),
+      1: SEATS.filter(seat => biddingTeam.includes(seat)),
+      2: SEATS.filter(seat => !biddingTeam.includes(seat)),
     },
     scores: {
       team1: result.teamPoints.bidding,

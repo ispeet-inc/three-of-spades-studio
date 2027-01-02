@@ -1,11 +1,10 @@
-import { Suit } from "@/engine";
 import {
   Dialog,
   DialogContent,
   DialogDescription,
   DialogTitle,
 } from "@/components/ui/dialog";
-import type { Card } from "@/engine";
+import { Suit, type Card } from "@/engine";
 import { SUITES } from "@/utils/suiteUtils";
 import { useState } from "react";
 import { HandPreview } from "./HandPreview";

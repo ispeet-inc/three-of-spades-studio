@@ -22,8 +22,9 @@ npm run check        # all of the above, as CI runs it: run it before every push
 
 ## Code facts
 
-- The rules are in `src/engine/`, the bots in `src/bots/` and the game loop, which
-  runs the timers and pauses, in `src/loop/`.
+- The rules are in `src/engine/`: never write a game rule anywhere else. Its
+  [README](src/engine/README.md) has a map. The bots are in `src/bots/`, and the
+  game loop, which runs the timers and pauses, is in `src/loop/`.
 - `src/session/` starts and stops the loop, saves statistics and serves observers.
 - Redux only holds the view on screen: `src/store/viewSlice.ts`. What the screen
   shows is worked out in `src/store/selectors.ts`.

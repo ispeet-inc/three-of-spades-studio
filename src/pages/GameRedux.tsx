@@ -1,5 +1,3 @@
-import { Step } from "@/loop";
-import { MoveType, Phase } from "@/engine";
 import { BidResultModal } from "@/components/game/BidResultModal";
 import { GameBoard } from "@/components/game/GameBoard";
 import { GameOverModal } from "@/components/game/GameOverModal";
@@ -8,9 +6,10 @@ import { SeriesSummaryModal } from "@/components/game/SeriesSummaryModal";
 import { TrumpSelectionModal } from "@/components/game/TrumpSelectionModal";
 import WhitewashAnimation from "@/components/game/WhitewashAnimation";
 import StartScreen from "@/components/StartScreen";
-import type { Card, Suit } from "@/engine";
+import { MoveType, nextSeat, Phase, type Card, type Suit } from "@/engine";
 import { useAppDispatch } from "@/hooks/useAppDispatch";
 import { useAppSelector } from "@/hooks/useAppSelector";
+import { Step } from "@/loop";
 import { browserClock, newSeed } from "@/session/browser";
 import { watchViews } from "@/session/observer";
 import { createSession } from "@/session/session";
@@ -184,7 +183,7 @@ const Game = ({
   const teammateOptions = useAppSelector(selectTeammateOptions);
   const gameOver = useAppSelector(selectGameOver);
   const { game, step } = view;
-  const isSeries = view.length > 1;
+  const isSeries = view.numberOfGames > 1;
 
   return (
     <div className="relative">
@@ -231,7 +230,7 @@ const Game = ({
           gameNumber={view.gameNumber}
           gameScores={view.results[view.results.length - 1].scores}
           seriesScores={view.totals}
-          nextStarter={(game.opener + 1) % 4}
+          nextStarter={nextSeat(game.opener)}
           until={view.until}
           playerNames={names}
           viewerId={viewerIndex}

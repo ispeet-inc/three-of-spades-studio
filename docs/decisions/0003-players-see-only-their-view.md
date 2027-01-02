@@ -1,8 +1,8 @@
-# 0005: Players see only their own view
+# 0003: Players see only their own view
 
 **Status:** accepted
 
-**Context:** A game holds every hand, the random state and, before the reveal, who the
+**Context:** A game holds every hand, the next seed and, before the reveal, who the
 teammate is.
 
 **Decision:** Screens and bots get the view for their seat from `src/engine/core/view.ts`,

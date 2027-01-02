@@ -13,22 +13,27 @@ export const gameEntry = (view: SeriesView): GameLogEntry => {
   const { seat } = view.game;
   const result = view.results[view.results.length - 1];
   const score = result.scores[seat];
+  // Only the winning team scores
+  const isWon = score > 0;
   return {
-    mode: view.length > 1 ? GameMode.Series : GameMode.Single,
-    isWon: score > 0,
+    mode: view.numberOfGames > 1 ? GameMode.Series : GameMode.Single,
+    isWon,
     score,
     bidPlaced: result.bidWinner === seat,
-    whitewash: score > 0 && result.whitewash,
+    whitewash: isWon && result.whitewash,
     timestamp: new Date().toISOString(),
   };
 };
 
 // What the statistics keep of a finished series. A tie is a win for everyone
-export const seriesEntry = (view: SeriesView): SeriesLogEntry => ({
-  isWon: view.winners.includes(view.game.seat),
-  score: view.totals[view.game.seat],
-  timestamp: new Date().toISOString(),
-});
+export const seriesEntry = (view: SeriesView): SeriesLogEntry => {
+  const { seat } = view.game;
+  return {
+    isWon: view.winners.includes(seat),
+    score: view.totals[seat],
+    timestamp: new Date().toISOString(),
+  };
+};
 
 // Saves the last finished game to the statistics
 export const recordGame = (view: SeriesView) =>

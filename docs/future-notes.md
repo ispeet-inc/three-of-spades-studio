@@ -53,5 +53,5 @@ Earlier code, none of it on `stable`, is on the branches `feat-lobby` (PR #76),
 ## Bots
 
 - Difficulty levels, distinct personalities and learning from how people play.
-- Finish the `lead()` section of the
+- Finish the `leadTrick()` section of the
   [greedy bot flow](../src/bots/greedy-flow.md).

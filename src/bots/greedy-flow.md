@@ -1,4 +1,6 @@
-- `lead()`
+The code is in [`greedy/play.ts`](greedy/play.ts).
+
+- `leadTrick()`
 
 // todo
 
@@ -12,10 +14,10 @@ config:
 flowchart LR
     A["Start followSuit"] --> C{"should teammate reveal themselves?"}
     C -- Yes --> D["Return the teammate card"]
-    C -- No --> E{"partnerWillWin?"}
+    C -- No --> E{"willPartnerWin?"}
     E -- Yes --> F["bestToGiveAway"]
-    E -- No --> H{"isTrickCut?"}
-    H -- Yes --> I["Play least value card"]
+    E -- No --> H{"Beaten by a trump?"}
+    H -- Yes --> I["cheapest"]
     H -- No --> J["TryAndWin"]
 
 ```
@@ -30,7 +32,7 @@ config:
   layout: dagre
 ---
 flowchart LR
-  A[Start trying to win] --> C[default = leastValuable]
+  A[Start trying to win] --> C[default = cheapest]
   C --> D{Any winning cards?}
   D -- No --> E[Return default]
   D -- Yes --> F{is last player?}

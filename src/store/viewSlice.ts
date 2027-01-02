@@ -4,7 +4,7 @@ import { createSlice, type PayloadAction } from "@reduxjs/toolkit";
 // What the screen shows: the view of the seat at the bottom, and every name
 export interface Table {
   view: LoopView;
-  // Indexed by seat
+  // The name of the player in each seat: names[2] is in seat 2
   names: string[];
 }
 

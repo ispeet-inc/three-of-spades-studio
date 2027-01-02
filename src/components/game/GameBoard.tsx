@@ -131,7 +131,7 @@ export const GameBoard = ({
             contract={contract}
             isSeries={isSeries}
             gameNumber={view.gameNumber}
-            totalGames={view.length}
+            totalGames={view.numberOfGames}
             startingPlayerName={names[view.game.opener]}
           />
 
@@ -199,7 +199,7 @@ export const GameBoard = ({
           <CollapsibleScoreboard
             seriesScores={view.totals}
             gameNumber={view.gameNumber}
-            totalGames={view.length}
+            totalGames={view.numberOfGames}
             playerNames={names}
           />
         </div>

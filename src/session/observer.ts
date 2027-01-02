@@ -28,7 +28,8 @@ export const publishViews = (
 const parseTable = (saved: string | null): Table | null => {
   try {
     const table = saved ? (JSON.parse(saved) as Table) : null;
-    return table?.view?.game && Array.isArray(table.names) ? table : null;
+    const isTable = table?.view?.game && Array.isArray(table.names);
+    return isTable ? table : null;
   } catch (error) {
     console.error("Failed to parse saved game:", error);
     return null;

@@ -2,8 +2,16 @@
 // gives the screen the player's view, shares it with observers and saves the
 // statistics
 import { greedyBot } from "@/bots";
-import { SEATS, type Card, type Move } from "@/engine";
-import { createLoop, type Clock, type Loop, type Player, Step } from "@/loop";
+import { GAMES_PER_SERIES, SEATS, type Card, type Move } from "@/engine";
+import {
+  createLoop,
+  PERSON,
+  Step,
+  type Clock,
+  type Loop,
+  type LoopView,
+  type Player,
+} from "@/loop";
 import type { AppDispatch } from "@/store";
 import { clearTable, showTable } from "@/store/viewSlice";
 import { GameMode } from "@/types/game";
@@ -18,19 +26,33 @@ export interface SessionOptions {
   newSeed: () => number;
 }
 
+// The person in their own seat, and a bot in every other one
+const players = SEATS.map(
+  (seat): Player => (seat === HUMAN_SEAT ? PERSON : greedyBot)
+);
+
+// The steps in which the last trick of a game has been collected. Only then does the
+// game count for the statistics
+const STEPS_AFTER_GAME: readonly Step[] = [
+  Step.Whitewash,
+  Step.GameSummary,
+  Step.Finished,
+];
+
 export const createSession = ({ dispatch, clock, newSeed }: SessionOptions) => {
+  // The running loop. Null on the start screen
   let loop: Loop | null = null;
   let mode = GameMode.Single;
+  // The name of the player in each seat: names[2] is in seat 2
   let names: string[] = [];
 
-  // Runs a new loop. The last game's cards are used again, if it was finished
+  // Starts a new loop, in place of the one that is running. With a deck, the first
+  // game is dealt from those cards
   const run = (deck?: Card[]) => {
     const created = createLoop({
       seed: newSeed(),
-      length: mode === GameMode.Series ? 4 : 1,
-      seats: SEATS.map(
-        (seat): Player => (seat === HUMAN_SEAT ? "person" : greedyBot)
-      ),
+      numberOfGames: mode === GameMode.Series ? GAMES_PER_SERIES : 1,
+      seats: players,
       clock,
       deck,
       onError: problem => console.error("Game loop:", problem),
@@ -40,65 +62,74 @@ export const createSession = ({ dispatch, clock, newSeed }: SessionOptions) => {
       return;
     }
     loop?.stop();
-    loop = created.loop;
-    const running = created.loop;
-    let gamesRecorded = 0;
-    let seriesRecorded = false;
+    const newLoop = created.loop;
+    loop = newLoop;
+    let gamesSaved = 0;
+    let isSeriesSaved = false;
 
-    // Passes the latest view on, and records what has just finished
-    const update = () => {
-      const view = running.view(HUMAN_SEAT);
-      dispatch(showTable({ view, names }));
-      publishViews(names, seat => running.view(seat));
+    // Saves what has just finished to the statistics. This runs many times after each
+    // game, so it keeps track of what it has saved
+    const saveResults = (view: LoopView) => {
+      const isGameOver = STEPS_AFTER_GAME.includes(view.step);
+      if (!isGameOver) return;
 
-      // A game counts once its last trick has been collected
-      const { step, results } = view;
-      const isOver =
-        step === Step.Whitewash ||
-        step === Step.GameSummary ||
-        step === Step.Finished;
-      if (!isOver) return;
-      if (results.length > gamesRecorded) {
-        gamesRecorded = results.length;
+      const gamesFinished = view.results.length;
+      if (gamesFinished > gamesSaved) {
+        gamesSaved = gamesFinished;
         recordGame(view);
       }
-      if (view.length > 1 && view.winners.length && !seriesRecorded) {
-        seriesRecorded = true;
+
+      const isSeries = view.numberOfGames > 1;
+      const isSeriesOver = view.winners.length > 0;
+      if (isSeries && isSeriesOver && !isSeriesSaved) {
+        isSeriesSaved = true;
         recordSeries(view);
       }
     };
 
-    running.subscribe(update);
+    // Shows the latest view to the person and to observers
+    const update = () => {
+      const view = newLoop.view(HUMAN_SEAT);
+      dispatch(showTable({ view, names }));
+      publishViews(names, seat => newLoop.view(seat));
+      saveResults(view);
+    };
+
+    newLoop.subscribe(update);
     update();
   };
 
-  // A new table with this player, in this mode
+  // Gives the person this name, and every other seat a name that is not at the table
+  // now
+  const nameTheSeats = (playerName: string) => {
+    const botNames = pickBotNames([...names, playerName]);
+    names = SEATS.map(seat =>
+      seat === HUMAN_SEAT ? playerName : (botNames.pop() as string)
+    );
+  };
+
+  // Starts a game or a series for this player
   const start = (playerName: string, gameMode: GameMode) => {
     mode = gameMode;
-    const bots = pickBotNames([...names, playerName]);
-    names = SEATS.map(seat =>
-      seat === HUMAN_SEAT ? playerName : (bots.pop() as string)
-    );
-    // The key an earlier version used held every hand
+    nameTheSeats(playerName);
+    // Earlier versions of the app left every hand under this key
     localStorage.removeItem("threeOfSpadesGameState");
     run();
   };
 
-  // The same kind of game again, with new bots and the last game's cards
+  // Starts the same kind of game again, with new bots, from the last game's cards
   const playAgain = () => {
     if (!loop) return;
+    nameTheSeats(names[HUMAN_SEAT]);
     const { tricks } = loop.view(HUMAN_SEAT).game;
-    const bots = pickBotNames(names);
-    names = names.map((name, seat) =>
-      seat === HUMAN_SEAT ? name : (bots.pop() as string)
-    );
-    run(tricks.flat().map(played => played.card));
+    const lastDeck = tricks.flat().map(played => played.card);
+    run(lastDeck);
   };
 
-  // The person's move. The loop refuses one that is late or not allowed
+  // Makes the person's move. The loop refuses one that is late or not allowed
   const move = (chosen: Move) => loop?.move(HUMAN_SEAT, chosen);
 
-  // Moving on from the contract or the game summary
+  // Moves on from the contract or the game summary
   const next = () => loop?.next(HUMAN_SEAT);
 
   // Stops the timers and leaves the table

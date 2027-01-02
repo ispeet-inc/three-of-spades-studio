@@ -1,4 +1,4 @@
-import { cardPoints } from "@/engine";
+import { cardPoints, NUMBER_OF_PLAYERS, SEATS } from "@/engine";
 import { useAppSelector } from "@/hooks/useAppSelector";
 import { useSecondsLeft } from "@/hooks/useSecondsLeft";
 import { TIMINGS } from "@/loop";
@@ -61,7 +61,7 @@ const BiddingDisplay = ({
   // Create player data map for rendering - memoized to prevent unnecessary re-renders
   const players = useMemo(
     () =>
-      Array.from({ length: 4 }, (_, i) => i).map(playerIndex => ({
+      SEATS.map(playerIndex => ({
         playerIndex,
         hasPassed: hasPlayerPassed(playerIndex, passedPlayers),
         bid: getPlayerBid(playerIndex, bidHistory),
@@ -283,7 +283,7 @@ export const CenterTable = ({
       <div
         className="w-80 h-80 rounded-full bg-gradient-to-br from-felt-green-light/30 to-felt-green-dark/60 border-4 border-gold/40 flex items-center justify-center shadow-elevated backdrop-blur-sm"
         role="region"
-        aria-label={`Current trick: ${playedCards.length} of 4 cards played`}
+        aria-label={`Current trick: ${playedCards.length} of ${NUMBER_OF_PLAYERS} cards played`}
         aria-live="polite"
       >
         {/* Current Trick Cards - Positioned by Player */}
