@@ -19,9 +19,9 @@ the code the task touches.
 - **Decisions.** Write decision records as `docs/decisions/README.md` says.
 - **Freshness.** Before handing over an issue, check it against the latest `stable` and
   the open PRs. Fix the issue first if it is out of date.
-- **Handover.** `bob` gets game rules, state, sagas and bots. `ui-expert` gets
-  components, layout, styling and animation. When a change needs both, say what one
-  hands to the other (action, selector or prop) and which lands first. If you cannot
+- **Handover.** `bob` gets game rules, bots, the game loop and state. `ui-expert`
+  gets components, layout, styling and animation. When a change needs both, say what
+  one hands to the other (move, selector or prop) and which lands first. If you cannot
   start agents yourself, return the briefs to whoever called you.
 - **Workers.** Go back to a worker that already knows the code before starting a new
   one. After two failed tries, stop and take it to the owner.

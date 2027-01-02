@@ -19,8 +19,8 @@ what the screens must show.
 
 ## You must not touch
 
-- Reducers, sagas, selectors, game helpers and bots. Those belong to `bob`. Ask for
-  the state or action you need.
+- The engine, bots, game loop, session, state, selectors and game helpers. Those
+  belong to `bob`. Ask for the selector or move you need.
 
 ## How you work
 
