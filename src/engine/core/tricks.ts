@@ -1,6 +1,7 @@
 // A trick is one round of the table: each player plays one card. The first card
 // sets the running suit, which the others must follow if they can
-import { NUMBER_OF_PLAYERS, cardPoints } from "../utils/cards";
+import { NUMBER_OF_PLAYERS } from "../rules";
+import { cardPoints } from "../utils/cards";
 import type { Card, Game, PlayedCard, Seat, Suit } from "../types";
 
 // Who wins the trick: the highest trump, or else the highest card of the running
@@ -13,17 +14,26 @@ export const trickWinner = (trick: PlayedCard[], trump: Suit): Seat => {
     played => played.card.suit === runningSuit
   );
 
-  // One trump is enough to beat every card of the other suits
+  // Only these cards can win. If anyone played a trump, it has to be a trump
   const contenders = trumpCards.length > 0 ? trumpCards : runningSuitCards;
-  const winner = contenders.reduce((best, played) =>
-    played.card.rank > best.card.rank ? played : best
-  );
-  return winner.seat;
+
+  let highest = contenders[0];
+  for (const played of contenders) {
+    if (played.card.rank > highest.card.rank) {
+      highest = played;
+    }
+  }
+  return highest.seat;
 };
 
-// The card points in a trick
-export const trickPoints = (trick: PlayedCard[]): number =>
-  trick.reduce((sum, played) => sum + cardPoints(played.card), 0);
+// The card points in a trick, added up
+export const trickPoints = (trick: PlayedCard[]): number => {
+  let points = 0;
+  for (const played of trick) {
+    points += cardPoints(played.card);
+  }
+  return points;
+};
 
 // Every trick with all its cards played. A full trick stays on the table for a
 // moment before it moves to game.tricks, and it already counts here

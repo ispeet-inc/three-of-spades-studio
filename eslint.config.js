@@ -65,6 +65,14 @@ export default tseslint.config(
         "localStorage",
         "sessionStorage",
         "navigator",
+        "globalThis",
+        // Time, chance and the network would make a game impossible to replay
+        "Date",
+        "performance",
+        "setTimeout",
+        "setInterval",
+        "crypto",
+        "fetch",
       ],
       "no-restricted-properties": [
         "error",

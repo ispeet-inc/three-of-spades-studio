@@ -41,9 +41,9 @@ export interface Contract {
 export interface Game {
   // Makes the forced first bid, and leads the first trick
   opener: Seat;
-  // Seeds the next deal of the series. A seed is the number that random steps
-  // start from: the same seed always gives the same deal, so a game can be
-  // replayed in a test
+  // The seed for the next deal of the series. A seed is the number that random
+  // steps start from. The same seed and the same deck always give the same hands,
+  // so a game can be replayed in a test
   nextSeed: number;
   // The cards each seat still holds: hands[2] is the hand of seat 2
   hands: Card[][];
@@ -58,7 +58,7 @@ export interface Game {
   tricks: PlayedCard[][];
 }
 
-// What the game is waiting for. Worked out by phaseOf in core/stages.ts
+// What the game is waiting for. Worked out by phaseOf in core/phases.ts
 export enum Phase {
   Bidding = "bidding",
   ChoosingTrump = "choosingTrump",
@@ -97,22 +97,21 @@ export interface NewGameOptions {
   deck?: Card[];
 }
 
-// Why the engine refused a move or a new game
+// Why the engine refused a move, a new game or a new series
 export enum Rejection {
   BadSeed = "badSeed",
   BadOpener = "badOpener",
   BadDeck = "badDeck",
-  BadLength = "badLength",
   BadMove = "badMove",
   WrongPhase = "wrongPhase",
   NotYourTurn = "notYourTurn",
   AlreadyPassed = "alreadyPassed",
-  BidTooLow = "bidTooLow",
-  BidTooHigh = "bidTooHigh",
-  BidStep = "bidStep",
+  InvalidBid = "invalidBid",
   TeammateCardInHand = "teammateCardInHand",
   CardNotInHand = "cardNotInHand",
   MustFollowSuit = "mustFollowSuit",
+  // Only for a series
+  BadNumberOfGames = "badNumberOfGames",
   GameNotOver = "gameNotOver",
   SeriesOver = "seriesOver",
 }
