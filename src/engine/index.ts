@@ -47,6 +47,7 @@ export {
 } from "./core/series";
 export { phaseOf, turnOf } from "./core/stages";
 export { completedTricks, trickWinner } from "./core/tricks";
+export { Phase } from "./types";
 export type * from "./types";
 export {
   playerView,
